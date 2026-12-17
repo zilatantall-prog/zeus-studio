@@ -49,9 +49,9 @@ def api_scenario(req: ScenarioRequest):
         media = []
         err = None
         try:
-            media = search_media(query, "video", per_page=1)
+            media = search_media(query, "video", per_page=3)
             if not media:
-                media = search_media(query, "image", per_page=1)
+                media = search_media(query, "image", per_page=3)
         except Exception as e:
             err = str(e)
         s["media"] = media[0] if media else None
