@@ -4,31 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="/manifest.json?v=4">
   <meta name="theme-color" content="#0f172a">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
   <header>
     <h1>⚡ ZEUS STUDIO</h1>
-    <p class="sub">Création vidéo IA automatique</p>
+    <p class="sub">Assistant vidéo & documentaire IA</p>
   </header>
 
-  <main>
-    <label for="prompt">Sujet de la vidéo</label>
-    <textarea id="prompt" rows="4" placeholder="Ex : La modernisation de l'armée ivoirienne"></textarea>
-    <button id="generate">Générer le scénario</button>
-    <div id="status" class="status"></div>
-    <section id="result" class="result hidden">
-      <h2>Réponse de l'IA</h2>
-      <pre id="output"></pre>
-    </section>
-  </main>
+  <main id="chat" class="chat"></main>
 
-  <footer>
-    <span id="install-hint">Installez ZEUS depuis le menu de Chrome (⋮ → Installer l'application)</span>
-  </footer>
-  <script src="/app.js"></script>
+  <form id="composer" class="composer">
+    <textarea id="prompt" rows="1" placeholder="Écris un message ou un sujet de vidéo..."></textarea>
+    <button type="submit" id="send">Envoyer</button>
+  </form>
+
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

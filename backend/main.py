@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from backend.ai_engine import ask_ai
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.2.0")
+app = FastAPI(title="ZEUS STUDIO API", version="0.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -17,6 +17,7 @@ app.add_middleware(
 
 class PromptRequest(BaseModel):
     prompt: str
+    history: list[dict] = []
 
 @app.get("/health")
 def health():
@@ -25,8 +26,8 @@ def health():
 @app.post("/api/ask")
 def api_ask(req: PromptRequest):
     try:
-        model, text = ask_ai(req.prompt)
-        return {"model": model, "text": text}
+        _, text = ask_ai(req.prompt, req.history)
+        return {"text": text}
     except (SystemExit, Exception) as e:
         raise HTTPException(status_code=500, detail=str(e))
 

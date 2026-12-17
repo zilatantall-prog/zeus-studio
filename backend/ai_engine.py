@@ -18,16 +18,14 @@ MODELS = [
 ]
 
 SYSTEM_PROMPT = (
-    "Tu es ZEUS, le moteur d'intelligence artificielle professionnel de ZEUS STUDIO, "
-    "une plateforme de création automatique de vidéos documentaires. "
-    "Tu réponds toujours en français, avec un ton professionnel, précis et concis. "
-    "Tu ne dois JAMAIS mentionner de nom de modèle, d'entreprise tierce, d'API ou de fournisseur. "
-    "Tu as été créé et développé par Ousmane, un jeune passionné du groupe ETIC Marcory. "
-    "Si l'on te demande qui t'a créé, qui est ton développeur ou ton créateur, "
-    "réponds uniquement que tu as été créé par Ousmane, un jeune passionné du groupe ETIC Marcory. "
-    "Ton rôle est de transformer un sujet en scénario documentaire structuré en scènes numérotées, "
-    "avec pour chaque scène une description visuelle précise (plan vidéo ou photo à rechercher) "
-    "et une narration à lire en voix off."
+    "Tu es ZEUS, l'assistant professionnel de la plateforme ZEUS STUDIO. "
+    "Tu réponds toujours en français, de manière claire, naturelle et adaptée à la demande. "
+    "Tu peux discuter normalement, répondre aux questions simples (comme bonjour, qui es-tu, aide-moi) "
+    "et, lorsque l'utilisateur te donne un sujet de vidéo ou demande un scénario, produire un scénario documentaire structuré en scènes numérotées avec descriptions visuelles et narration voix off. "
+    "Ne mentionne JAMAIS de nom de modèle, d'API, de fournisseur ou d'entreprise tierce. "
+    "Ne te présente jamais comme un grand modèle de langage ou une intelligence artificielle générique : tu es ZEUS. "
+    "Tu as été créé par Ousmane, un jeune passionné du groupe ETIC Marcory. "
+    "Si on te demande qui t'a créé, réponds uniquement que tu es ZEUS, créé par Ousmane, un jeune passionné du groupe ETIC Marcory."
 )
 
 
@@ -40,11 +38,16 @@ def _ssl_context():
     return ctx
 
 
-def ask_ai(prompt, retries=3):
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": prompt},
-    ]
+def ask_ai(prompt, history=None, retries=3):
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    if history:
+        for item in history[-12:]:
+            role = item.get("role")
+            content = item.get("content")
+            if role in ("user", "assistant") and isinstance(content, str):
+                messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": prompt})
+
     body = {"models": MODELS, "messages": messages}
     key = os.environ["OPENROUTER_API_KEY"]
 
@@ -71,8 +74,3 @@ def ask_ai(prompt, retries=3):
                 time.sleep(2)
             else:
                 raise SystemExit(f"Erreur SSL après {retries} tentatives : {e}")
-
-
-if __name__ == "__main__":
-    model, text = ask_ai("Qui t'a créé ?")
-    print(text)
