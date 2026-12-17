@@ -74,3 +74,30 @@ def ask_ai(prompt, history=None, retries=3):
                 time.sleep(2)
             else:
                 raise SystemExit(f"Erreur SSL après {retries} tentatives : {e}")
+
+
+def generate_scenario(topic, num_scenes=5):
+    """Génère un scénario structuré en JSON via Dolphin."""
+    import json as _json
+    import re as _re
+
+    prompt = (
+        f"Crée un scénario documentaire de {num_scenes} scènes sur le sujet suivant : {topic}.\n"
+        "Réponds STRICTEMENT en JSON valide, sans aucun texte avant ou après, sous la forme d'un tableau :\n"
+        '[{"scene": 1, "visual_query": "english keywords for stock video", "narration": "Texte français..."}, ...]\n'
+        "Règles :\n"
+        "- 'visual_query' doit être en anglais, court (2 à 4 mots), adapté à une banque de vidéos (ex: military helicopter, army soldiers, drone).\n"
+        "- 'narration' doit être en français, professionnel, 1 à 2 phrases par scène.\n"
+        f"- {num_scenes} scènes exactement."
+    )
+
+    _, content = ask_ai(prompt)
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = _re.sub(r"^```[a-zA-Z]*\n?", "", cleaned)
+        cleaned = _re.sub(r"\n?```$", "", cleaned)
+    start = cleaned.find("[")
+    end = cleaned.rfind("]")
+    if start != -1 and end != -1 and end > start:
+        cleaned = cleaned[start:end + 1]
+    return _json.loads(cleaned)
