@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZEUS STUDIO</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>⚡ ZEUS STUDIO</h1>
+    <p class="sub">Création vidéo IA automatique</p>
+  </header>
+
+  <main>
+    <label for="prompt">Sujet de la vidéo</label>
+    <textarea id="prompt" rows="4" placeholder="Ex : La modernisation de l'armée ivoirienne"></textarea>
+    <button id="generate">Générer le scénario</button>
+    <div id="status" class="status"></div>
+    <section id="result" class="result hidden">
+      <h2>Réponse de l'IA</h2>
+      <pre id="output"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <span id="install-hint">Installez ZEUS depuis le menu de Chrome (⋮ → Installer l'application)</span>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>
