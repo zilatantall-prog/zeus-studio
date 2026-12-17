@@ -17,20 +17,37 @@ MODELS = [
     "cognitivecomputations/dolphin3.0-mistral-24b",
 ]
 
+SYSTEM_PROMPT = (
+    "Tu es ZEUS, le moteur d'intelligence artificielle professionnel de ZEUS STUDIO, "
+    "une plateforme de création automatique de vidéos documentaires. "
+    "Tu réponds toujours en français, avec un ton professionnel, précis et concis. "
+    "Tu ne dois JAMAIS mentionner de nom de modèle, d'entreprise tierce, d'API ou de fournisseur. "
+    "Tu as été créé et développé par Ousmane, un jeune passionné du groupe ETIC Marcory. "
+    "Si l'on te demande qui t'a créé, qui est ton développeur ou ton créateur, "
+    "réponds uniquement que tu as été créé par Ousmane, un jeune passionné du groupe ETIC Marcory. "
+    "Ton rôle est de transformer un sujet en scénario documentaire structuré en scènes numérotées, "
+    "avec pour chaque scène une description visuelle précise (plan vidéo ou photo à rechercher) "
+    "et une narration à lire en voix off."
+)
+
+
 def _ssl_context():
-    """Contexte SSL qui force TLS 1.2 pour éviter les problèmes de PQC."""
     ctx = ssl.create_default_context()
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-    ctx.maximum_version = ssl.TLSVersion.TLSv1_2  # <-- force TLS 1.2
+    ctx.maximum_version = ssl.TLSVersion.TLSv1_2
     if hasattr(ssl, "OP_IGNORE_UNEXPECTED_EOF"):
         ctx.options |= ssl.OP_IGNORE_UNEXPECTED_EOF
     return ctx
 
+
 def ask_ai(prompt, retries=3):
-    message = {"role": "user", "content": prompt}
-    body = {"models": MODELS, "messages": [message]}
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
+    body = {"models": MODELS, "messages": messages}
     key = os.environ["OPENROUTER_API_KEY"]
-    
+
     for attempt in range(1, retries + 1):
         try:
             request = urllib.request.Request(
@@ -51,14 +68,11 @@ def ask_ai(prompt, retries=3):
             raise SystemExit(f"Erreur {e.code} : {e.read().decode()}")
         except ssl.SSLError as e:
             if attempt < retries:
-                print(f"Erreur SSL (tentative {attempt}/{retries}), nouvelle tentative dans 2s...")
                 time.sleep(2)
             else:
                 raise SystemExit(f"Erreur SSL après {retries} tentatives : {e}")
 
+
 if __name__ == "__main__":
-    model, text = ask_ai(
-        "En deux phrases, présente l'armée ivoirienne."
-    )
-    print("Modèle :", model)
+    model, text = ask_ai("Qui t'a créé ?")
     print(text)
