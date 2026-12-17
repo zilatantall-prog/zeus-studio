@@ -88,3 +88,41 @@ header h1 { margin: 0; font-size: 1.3rem; }
 .composer button:disabled {
   opacity: 0.5;
 }
+
+.scenes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+.scene-card {
+  background: #0b1220;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 92%;
+}
+.scene-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #60a5fa;
+  margin-bottom: 6px;
+}
+.scene-media {
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+  max-height: 220px;
+  object-fit: cover;
+  margin-bottom: 8px;
+}
+.scene-narration {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+.scene-query {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: #64748b;
+}

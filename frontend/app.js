@@ -15,6 +15,55 @@ function addBubble(role, text) {
   return div;
 }
 
+function addScenes(scenes) {
+  const wrap = document.createElement("div");
+  wrap.className = "scenes";
+  scenes.forEach((s) => {
+    const card = document.createElement("div");
+    card.className = "scene-card";
+
+    const title = document.createElement("div");
+    title.className = "scene-title";
+    title.textContent = `Scène ${s.scene || ""} — ${s.visual_query || ""}`;
+    card.appendChild(title);
+
+    if (s.media && s.media.url) {
+      if (s.media.type === "video") {
+        const vid = document.createElement("video");
+        vid.className = "scene-media";
+        vid.src = s.media.url;
+        vid.controls = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        card.appendChild(vid);
+      } else {
+        const img = document.createElement("img");
+        img.className = "scene-media";
+        img.src = s.media.url;
+        img.alt = s.visual_query || "média";
+        card.appendChild(img);
+      }
+    }
+
+    const narr = document.createElement("div");
+    narr.className = "scene-narration";
+    narr.textContent = s.narration || "";
+    card.appendChild(narr);
+
+    if (s.visual_query) {
+      const q = document.createElement("div");
+      q.className = "scene-query";
+      q.textContent = "Requête média : " + s.visual_query;
+      card.appendChild(q);
+    }
+
+    wrap.appendChild(card);
+  });
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
 function addTyping() {
   return addBubble("zeus typing", "ZEUS réfléchit...");
 }
@@ -50,6 +99,9 @@ formEl.addEventListener("submit", async (e) => {
     typing.remove();
     if (!res.ok) throw new Error(data.detail || "Erreur serveur");
     addBubble("zeus", data.text);
+    if (data.scenes && data.scenes.length) {
+      addScenes(data.scenes);
+    }
     history.push({ role: "user", content: prompt });
     history.push({ role: "assistant", content: data.text });
   } catch (err) {
@@ -76,6 +128,6 @@ if ("serviceWorker" in navigator) {
     regs.forEach((r) => r.update());
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=4").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=5").catch(() => {});
   });
 }

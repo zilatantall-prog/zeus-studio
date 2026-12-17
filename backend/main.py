@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from backend.ai_engine import ask_ai, generate_scenario
 from backend.media_engine import search_media
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.4.1")
+app = FastAPI(title="ZEUS STUDIO API", version="0.5.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,25 +24,25 @@ class ScenarioRequest(BaseModel):
     topic: str
     num_scenes: int = 5
 
-@app.get("/health")
-def health():
-    return {"status": "ok", "project": "zeus-studio"}
+CONVERSATIONAL_STARTS = (
+    "bonjour", "salut", "bonsoir", "hello", "coucou", "merci", "ok", "oui", "non",
+    "qui es", "qui t", "qui ta", "comment", "pourquoi", "tu es", "aide", "ça va", "ca va",
+)
 
-@app.post("/api/ask")
-def api_ask(req: PromptRequest):
-    try:
-        _, text = ask_ai(req.prompt, req.history)
-        return {"text": text}
-    except (SystemExit, Exception) as e:
-        raise HTTPException(status_code=500, detail=str(e))
+def looks_like_video_topic(prompt: str) -> bool:
+    p = prompt.strip().lower()
+    if len(p) < 10:
+        return False
+    keywords = ("vidéo", "video", "documentaire", "scénario", "scenario", "film", "générer", "generer")
+    if any(k in p for k in keywords):
+        return True
+    if any(p.startswith(c) for c in CONVERSATIONAL_STARTS):
+        return False
+    if p.endswith("?"):
+        return False
+    return True
 
-@app.post("/api/scenario")
-def api_scenario(req: ScenarioRequest):
-    try:
-        scenes = generate_scenario(req.topic, req.num_scenes)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur scénario : {e}")
-
+def enrich_scenes(scenes):
     enriched = []
     for s in scenes:
         query = s.get("visual_query", "")
@@ -58,8 +58,32 @@ def api_scenario(req: ScenarioRequest):
         if err:
             s["media_error"] = err
         enriched.append(s)
+    return enriched
 
-    return {"topic": req.topic, "scenes": enriched}
+@app.get("/health")
+def health():
+    return {"status": "ok", "project": "zeus-studio"}
+
+@app.post("/api/ask")
+def api_ask(req: PromptRequest):
+    try:
+        if looks_like_video_topic(req.prompt):
+            scenes = generate_scenario(req.prompt, 4)
+            scenes = enrich_scenes(scenes)
+            intro = f"J'ai préparé un scénario de {len(scenes)} scènes pour « {req.prompt} ». Voici les plans sélectionnés :"
+            return {"text": intro, "scenes": scenes}
+        _, text = ask_ai(req.prompt, req.history)
+        return {"text": text}
+    except (SystemExit, Exception) as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/scenario")
+def api_scenario(req: ScenarioRequest):
+    try:
+        scenes = generate_scenario(req.topic, req.num_scenes)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur scénario : {e}")
+    return {"topic": req.topic, "scenes": enrich_scenes(scenes)}
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/", StaticFiles(directory=str(FRONTEND), html=True), name="frontend")
