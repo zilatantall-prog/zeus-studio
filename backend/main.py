@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from backend.ai_engine import ask_ai, generate_scenario
 from backend.media_engine import search_media
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.4.0")
+app = FastAPI(title="ZEUS STUDIO API", version="0.4.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,13 +47,16 @@ def api_scenario(req: ScenarioRequest):
     for s in scenes:
         query = s.get("visual_query", "")
         media = []
+        err = None
         try:
             media = search_media(query, "video", per_page=1)
             if not media:
                 media = search_media(query, "image", per_page=1)
-        except Exception:
-            media = []
+        except Exception as e:
+            err = str(e)
         s["media"] = media[0] if media else None
+        if err:
+            s["media_error"] = err
         enriched.append(s)
 
     return {"topic": req.topic, "scenes": enriched}

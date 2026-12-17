@@ -28,7 +28,7 @@ def _get_json(url):
         return json.load(r)
 
 
-def search_media(query, media_type="video", per_page=5, lang="fr"):
+def search_media(query, media_type="video", per_page=5, lang="en"):
     """Recherche sur Pixabay : media_type = 'video' ou 'image'."""
     key = os.environ["PIXABAY_API_KEY"]
     if media_type == "video":
@@ -41,8 +41,7 @@ def search_media(query, media_type="video", per_page=5, lang="fr"):
         "q": query,
         "per_page": per_page,
         "safesearch": "true",
-        "lang": lang,
-    }
+            }
     url = f"{endpoint}?{urllib.parse.urlencode(params)}"
     data = _get_json(url)
 
