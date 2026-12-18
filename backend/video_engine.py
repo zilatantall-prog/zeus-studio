@@ -46,6 +46,7 @@ def _render_scene(scene, index, tmp_dir):
     out_path = tmp_dir / f"scene_{index:02d}.mp4"
     media = scene.get("media")
     media_path = None
+    downloaded = False
 
     common_out = [
         "-c:v", "libx264",
@@ -61,8 +62,11 @@ def _render_scene(scene, index, tmp_dir):
         str(out_path),
     ]
 
-    if media and media.get("url"):
+    if media and media.get("local_path"):
+        media_path = Path(media["local_path"])
+    elif media and media.get("url"):
         media_path = download_media(media, subfolder=f"tmp_{tmp_dir.name}")
+        downloaded = True
 
         if media.get("type") == "video":
             cmd = [
@@ -105,7 +109,7 @@ def _render_scene(scene, index, tmp_dir):
 
     _run_ffmpeg(cmd)
 
-    if media_path and media_path.exists():
+    if downloaded and media_path and media_path.exists():
         try:
             media_path.unlink()
         except Exception:
