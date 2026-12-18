@@ -6,8 +6,9 @@ from pydantic import BaseModel
 
 from backend.ai_engine import ask_ai, generate_scenario
 from backend.media_engine import search_media
+from backend.voice_engine import generate_voice
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.5.0")
+app = FastAPI(title="ZEUS STUDIO API", version="0.6.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,6 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+STORAGE = Path(__file__).resolve().parent.parent / "storage"
+AUDIO_DIR = STORAGE / "audio"
+AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
+
 class PromptRequest(BaseModel):
     prompt: str
     history: list[dict] = []
@@ -23,6 +29,10 @@ class PromptRequest(BaseModel):
 class ScenarioRequest(BaseModel):
     topic: str
     num_scenes: int = 5
+
+class TTSRequest(BaseModel):
+    text: str
+    voice: str = "fr-FR-HenriNeural"
 
 CONVERSATIONAL_STARTS = (
     "bonjour", "salut", "bonsoir", "hello", "coucou", "merci", "ok", "oui", "non",
@@ -63,6 +73,13 @@ def enrich_scenes(scenes):
 @app.get("/health")
 def health():
     return {"status": "ok", "project": "zeus-studio"}
+
+@app.post("/api/tts")
+def api_tts(req: TTSRequest):
+    try:
+        return generate_voice(req.text, req.voice)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur TTS : {e}")
 
 @app.post("/api/ask")
 def api_ask(req: PromptRequest):
