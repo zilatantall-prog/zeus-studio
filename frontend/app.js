@@ -56,7 +56,7 @@ function addScenes(scenes, topic) {
       audio.className = "scene-audio";
       audio.src = s.audio.audio_url;
       audio.controls = true;
-      audio.preload = "none";
+      audio.preload = "metadata";
       card.appendChild(audio);
     }
 

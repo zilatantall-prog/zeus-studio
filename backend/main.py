@@ -9,7 +9,7 @@ from backend.media_engine import search_media
 from backend.voice_engine import generate_voice
 from backend.video_engine import generate_video
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.7.0")
+app = FastAPI(title="ZEUS STUDIO API", version="0.7.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -43,23 +43,38 @@ class TTSRequest(BaseModel):
     text: str
     voice: str = "fr-FR-HenriNeural"
 
-CONVERSATIONAL_STARTS = (
+VIDEO_KEYWORDS = (
+    "vidéo", "video", "documentaire", "scénario", "scenario",
+    "film", "montage", "clip", "génère une vidéo", "genere une video",
+    "crée une vidéo", "cree une video", "fais une vidéo", "fais une video",
+    "assemble", "réalise une vidéo", "realise une video",
+)
+
+PERSONAL_OR_CHAT = (
     "bonjour", "salut", "bonsoir", "hello", "coucou", "merci", "ok", "oui", "non",
     "qui es", "qui t", "qui ta", "comment", "pourquoi", "tu es", "aide", "ça va", "ca va",
+    "ma copine", "mon copain", "ma femme", "mon mari", "m'a trompé", "ma trompe",
+    "tromper", "rupture", "je l'aime", "je souffre", "je suis triste", "j'ai mal",
+    "mon cœur", "mon coeur", "amour", "elle m'a", "il m'a", "jaloux", "jalouse",
 )
 
 def looks_like_video_topic(prompt: str) -> bool:
     p = prompt.strip().lower()
-    if len(p) < 10:
+    if len(p) < 8:
         return False
-    keywords = ("vidéo", "video", "documentaire", "scénario", "scenario", "film", "générer", "generer")
-    if any(k in p for k in keywords):
+    if any(p.startswith(c) for c in PERSONAL_OR_CHAT):
+        return False
+    if any(k in p for k in PERSONAL_OR_CHAT):
+        return False
+    if any(k in p for k in VIDEO_KEYWORDS):
         return True
-    if any(p.startswith(c) for c in CONVERSATIONAL_STARTS):
-        return False
     if p.endswith("?"):
         return False
-    return True
+    words = p.split()
+    # Un vrai sujet court sans mots personnels (ex: "La modernisation de l'armée ivoirienne")
+    if 3 <= len(words) <= 8 and not any(w in p for w in ("je ", "j'", "moi ", "mon ", "ma ", "mes ", "tu ", "il ", "elle ")):
+        return True
+    return False
 
 def enrich_scenes(scenes):
     enriched = []
