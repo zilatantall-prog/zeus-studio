@@ -84,7 +84,13 @@ function addScenes(scenes, topic) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, num_scenes: scenes.length }),
       });
-      const data = await res.json();
+      const raw = await res.text();
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        throw new Error("Le serveur a planté pendant le montage (mémoire insuffisante). Réessaie avec moins de scènes.");
+      }
       if (!res.ok) throw new Error(data.detail || "Erreur montage");
       const url = data.video.video_url;
       videoResultWrap.innerHTML = `

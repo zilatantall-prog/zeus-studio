@@ -1,4 +1,4 @@
-const CACHE = "zeus-v8";
+const CACHE = "zeus-v9";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
 });
