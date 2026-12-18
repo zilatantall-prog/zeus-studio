@@ -15,7 +15,7 @@ function addBubble(role, text) {
   return div;
 }
 
-function addScenes(scenes) {
+function addScenes(scenes, topic) {
   const wrap = document.createElement("div");
   wrap.className = "scenes";
   scenes.forEach((s) => {
@@ -60,15 +60,48 @@ function addScenes(scenes) {
       card.appendChild(audio);
     }
 
-    if (s.visual_query) {
-      const q = document.createElement("div");
-      q.className = "scene-query";
-      q.textContent = "Requête média : " + s.visual_query;
-      card.appendChild(q);
-    }
-
     wrap.appendChild(card);
   });
+
+  // Bouton de montage final
+  const renderBtn = document.createElement("button");
+  renderBtn.className = "render-btn";
+  renderBtn.textContent = "🎬 Assembler la vidéo finale (9:16)";
+  wrap.appendChild(renderBtn);
+
+  const videoResultWrap = document.createElement("div");
+  videoResultWrap.className = "video-result";
+  wrap.appendChild(videoResultWrap);
+
+  renderBtn.addEventListener("click", async () => {
+    renderBtn.disabled = true;
+    renderBtn.textContent = "⏳ Montage en cours (30 à 90 s)...";
+    videoResultWrap.innerHTML = "";
+
+    try {
+      const res = await fetch("/api/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, num_scenes: scenes.length }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Erreur montage");
+      const url = data.video.video_url;
+      videoResultWrap.innerHTML = `
+        <div class="final-video-box">
+          <div class="scene-title">✅ Vidéo finale prête (${data.video.duration} s)</div>
+          <video class="final-video" src="${url}" controls playsinline></video>
+          <a class="download-link" href="${url}" download>Télécharger le MP4</a>
+        </div>
+      `;
+      renderBtn.textContent = "✅ Vidéo générée";
+    } catch (err) {
+      renderBtn.disabled = false;
+      renderBtn.textContent = "🎬 Réessayer le montage";
+      videoResultWrap.innerHTML = `<div class="msg zeus">Erreur montage : ${err.message}</div>`;
+    }
+  });
+
   chatEl.appendChild(wrap);
   chatEl.scrollTop = chatEl.scrollHeight;
 }
@@ -109,7 +142,7 @@ formEl.addEventListener("submit", async (e) => {
     if (!res.ok) throw new Error(data.detail || "Erreur serveur");
     addBubble("zeus", data.text);
     if (data.scenes && data.scenes.length) {
-      addScenes(data.scenes);
+      addScenes(data.scenes, prompt);
     }
     history.push({ role: "user", content: prompt });
     history.push({ role: "assistant", content: data.text });
@@ -137,6 +170,6 @@ if ("serviceWorker" in navigator) {
     regs.forEach((r) => r.update());
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=6").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=7").catch(() => {});
   });
 }
