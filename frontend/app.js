@@ -51,6 +51,15 @@ function addScenes(scenes) {
     narr.textContent = s.narration || "";
     card.appendChild(narr);
 
+    if (s.audio && s.audio.audio_url) {
+      const audio = document.createElement("audio");
+      audio.className = "scene-audio";
+      audio.src = s.audio.audio_url;
+      audio.controls = true;
+      audio.preload = "none";
+      card.appendChild(audio);
+    }
+
     if (s.visual_query) {
       const q = document.createElement("div");
       q.className = "scene-query";
@@ -128,6 +137,6 @@ if ("serviceWorker" in navigator) {
     regs.forEach((r) => r.update());
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=5").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=6").catch(() => {});
   });
 }

@@ -67,6 +67,11 @@ def enrich_scenes(scenes):
         s["media"] = media[0] if media else None
         if err:
             s["media_error"] = err
+        try:
+            if s.get("narration"):
+                s["audio"] = generate_voice(s["narration"])
+        except Exception as e:
+            s["audio_error"] = str(e)
         enriched.append(s)
     return enriched
 
