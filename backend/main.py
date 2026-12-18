@@ -7,8 +7,9 @@ from pydantic import BaseModel
 from backend.ai_engine import ask_ai, generate_scenario
 from backend.media_engine import search_media
 from backend.voice_engine import generate_voice
+from backend.video_engine import generate_video
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.6.0")
+app = FastAPI(title="ZEUS STUDIO API", version="0.7.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -19,8 +20,12 @@ app.add_middleware(
 
 STORAGE = Path(__file__).resolve().parent.parent / "storage"
 AUDIO_DIR = STORAGE / "audio"
+EXPORTS_DIR = STORAGE / "exports"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
 app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
+app.mount("/exports", StaticFiles(directory=str(EXPORTS_DIR)), name="exports")
 
 class PromptRequest(BaseModel):
     prompt: str
@@ -29,6 +34,10 @@ class PromptRequest(BaseModel):
 class ScenarioRequest(BaseModel):
     topic: str
     num_scenes: int = 5
+
+class VideoRequest(BaseModel):
+    topic: str
+    num_scenes: int = 3
 
 class TTSRequest(BaseModel):
     text: str
@@ -106,6 +115,16 @@ def api_scenario(req: ScenarioRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur scénario : {e}")
     return {"topic": req.topic, "scenes": enrich_scenes(scenes)}
+
+@app.post("/api/video")
+def api_video(req: VideoRequest):
+    try:
+        scenes = generate_scenario(req.topic, req.num_scenes)
+        scenes = enrich_scenes(scenes)
+        result = generate_video(scenes)
+        return {"topic": req.topic, "video": result, "scenes": scenes}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur montage vidéo : {e}")
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/", StaticFiles(directory=str(FRONTEND), html=True), name="frontend")
