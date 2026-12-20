@@ -278,3 +278,24 @@ def select_media_for_scene(scene, profile, used_keys):
         "relevance": chosen.get("relevance"),
     }
     return scene
+
+
+def download_media(item, subfolder=None):
+    """Télécharge un média dans storage/videos ou storage/images."""
+    if subfolder is None:
+        subfolder = "videos" if item["type"] == "video" else "images"
+
+    folder = STORAGE / subfolder
+    folder.mkdir(parents=True, exist_ok=True)
+
+    ext = ".mp4" if item["type"] == "video" else ".jpg"
+    filename = f"{item['type']}_{item['id']}{ext}"
+    target = folder / filename
+
+    if target.exists() and target.stat().st_size > 0:
+        return target
+
+    req = urllib.request.Request(item["url"], headers={"User-Agent": "ZeusStudio/1.0"})
+    with urllib.request.urlopen(req, timeout=120, context=_ssl_context()) as r:
+        target.write_bytes(r.read())
+    return target
