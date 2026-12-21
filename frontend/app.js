@@ -2,22 +2,58 @@ const chatEl = document.getElementById("chat");
 const formEl = document.getElementById("composer");
 const promptEl = document.getElementById("prompt");
 const sendBtn = document.getElementById("send");
+const newChatBtn = document.getElementById("new-chat");
 
 const history = [];
 let busy = false;
 
-function addBubble(role, text) {
+function md(text) {
+  if (window.marked) {
+    marked.setOptions({ breaks: true, gfm: true });
+    return marked.parse(text || "");
+  }
+  return (text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+function scrollDown() {
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addUserBubble(text) {
   const div = document.createElement("div");
-  div.className = `msg ${role}`;
+  div.className = "msg user";
   div.textContent = text;
   chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
+  scrollDown();
+  return div;
+}
+
+function addZeusMessage(text) {
+  const div = document.createElement("div");
+  div.className = "msg zeus";
+  div.innerHTML = md(text);
+  chatEl.appendChild(div);
+  scrollDown();
+  return div;
+}
+
+function addTyping() {
+  const div = document.createElement("div");
+  div.className = "msg typing";
+  div.textContent = "ZEUS réfléchit...";
+  chatEl.appendChild(div);
+  scrollDown();
   return div;
 }
 
 function addScenes(scenes, topic) {
   const wrap = document.createElement("div");
   wrap.className = "scenes";
+
   scenes.forEach((s) => {
     const card = document.createElement("div");
     card.className = "scene-card";
@@ -26,6 +62,13 @@ function addScenes(scenes, topic) {
     title.className = "scene-title";
     title.textContent = `Scène ${s.scene || ""} — ${s.visual_query || ""}`;
     card.appendChild(title);
+
+    if (s.media && s.media.is_illustration) {
+      const badge = document.createElement("div");
+      badge.className = "badge-illus";
+      badge.textContent = "Illustration technique générée — non photographique";
+      card.appendChild(badge);
+    }
 
     if (s.media && s.media.url) {
       if (s.media.type === "video") {
@@ -36,19 +79,26 @@ function addScenes(scenes, topic) {
         vid.muted = true;
         vid.playsInline = true;
         vid.preload = "metadata";
+        vid.addEventListener("click", () => {
+          if (vid.requestFullscreen) vid.requestFullscreen();
+        });
         card.appendChild(vid);
       } else {
         const img = document.createElement("img");
         img.className = "scene-media";
         img.src = s.media.url;
         img.alt = s.visual_query || "média";
+        img.loading = "lazy";
+        img.addEventListener("click", () => {
+          if (img.requestFullscreen) img.requestFullscreen();
+        });
         card.appendChild(img);
       }
     }
 
     const narr = document.createElement("div");
     narr.className = "scene-narration";
-    narr.textContent = s.narration || "";
+    narr.innerHTML = md(s.narration || "");
     card.appendChild(narr);
 
     if (s.audio && s.audio.audio_url) {
@@ -60,24 +110,28 @@ function addScenes(scenes, topic) {
       card.appendChild(audio);
     }
 
+    if (s.media && s.media.source) {
+      const srcEl = document.createElement("div");
+      srcEl.className = "scene-query";
+      srcEl.textContent = "Source média : " + s.media.source;
+      card.appendChild(srcEl);
+    }
+
     wrap.appendChild(card);
   });
 
-  // Bouton de montage final
   const renderBtn = document.createElement("button");
   renderBtn.className = "render-btn";
   renderBtn.textContent = "🎬 Assembler la vidéo finale (9:16)";
   wrap.appendChild(renderBtn);
 
   const videoResultWrap = document.createElement("div");
-  videoResultWrap.className = "video-result";
   wrap.appendChild(videoResultWrap);
 
   renderBtn.addEventListener("click", async () => {
     renderBtn.disabled = true;
     renderBtn.textContent = "⏳ Montage en cours (30 à 90 s)...";
     videoResultWrap.innerHTML = "";
-
     try {
       const res = await fetch("/api/video", {
         method: "POST",
@@ -89,9 +143,18 @@ function addScenes(scenes, topic) {
       try {
         data = JSON.parse(raw);
       } catch {
-        throw new Error("Le serveur a planté pendant le montage (mémoire insuffisante). Réessaie avec moins de scènes.");
+        throw new Error("Réponse serveur invalide (mémoire ou redéploiement). Réessaie.");
       }
-      if (!res.ok) throw new Error(data.detail || "Erreur montage");
+      if (!res.ok) {
+        const msg = typeof data.detail === "string"
+          ? data.detail
+          : (data.detail && data.detail.message) || "Erreur montage";
+        if (data.detail && data.detail.qc && data.detail.qc.issues && data.detail.qc.issues.length) {
+          const list = data.detail.qc.issues.map((i) => `scène ${i.scene}: ${i.type}`).join(" ; ");
+          throw new Error(msg + " — " + list);
+        }
+        throw new Error(msg);
+      }
       const url = data.video.video_url;
       videoResultWrap.innerHTML = `
         <div class="final-video-box">
@@ -101,19 +164,19 @@ function addScenes(scenes, topic) {
         </div>
       `;
       renderBtn.textContent = "✅ Vidéo générée";
+      scrollDown();
     } catch (err) {
       renderBtn.disabled = false;
       renderBtn.textContent = "🎬 Réessayer le montage";
-      videoResultWrap.innerHTML = `<div class="msg zeus">Erreur montage : ${err.message}</div>`;
+      const errEl = document.createElement("div");
+      errEl.className = "msg zeus";
+      errEl.textContent = "Erreur montage : " + err.message;
+      videoResultWrap.appendChild(errEl);
     }
   });
 
   chatEl.appendChild(wrap);
-  chatEl.scrollTop = chatEl.scrollHeight;
-}
-
-function addTyping() {
-  return addBubble("zeus typing", "ZEUS réfléchit...");
+  scrollDown();
 }
 
 function autoGrow() {
@@ -131,7 +194,7 @@ formEl.addEventListener("submit", async (e) => {
 
   busy = true;
   sendBtn.disabled = true;
-  addBubble("user", prompt);
+  addUserBubble(prompt);
   promptEl.value = "";
   autoGrow();
 
@@ -146,15 +209,15 @@ formEl.addEventListener("submit", async (e) => {
     const data = await res.json();
     typing.remove();
     if (!res.ok) throw new Error(data.detail || "Erreur serveur");
-    addBubble("zeus", data.text);
+    addZeusMessage(data.text || "");
     if (data.scenes && data.scenes.length) {
       addScenes(data.scenes, prompt);
     }
     history.push({ role: "user", content: prompt });
-    history.push({ role: "assistant", content: data.text });
+    history.push({ role: "assistant", content: data.text || "" });
   } catch (err) {
     typing.remove();
-    addBubble("zeus", "Erreur : " + err.message);
+    addZeusMessage("Erreur : " + err.message);
   } finally {
     busy = false;
     sendBtn.disabled = false;
@@ -169,13 +232,19 @@ promptEl.addEventListener("keydown", (e) => {
   }
 });
 
-addBubble("zeus", "Bonjour, je suis ZEUS. Pose-moi une question ou donne-moi un sujet de documentaire à créer.");
+newChatBtn.addEventListener("click", () => {
+  chatEl.innerHTML = "";
+  history.length = 0;
+  addZeusMessage("Nouvelle conversation. Pose-moi une question ou donne-moi un sujet de documentaire.");
+});
+
+addZeusMessage("Bonjour, je suis ZEUS. Pose-moi une question ou donne-moi un sujet de documentaire à créer.");
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then((regs) => {
     regs.forEach((r) => r.update());
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=7").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=11").catch(() => {});
   });
 }
