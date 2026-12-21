@@ -68,23 +68,18 @@ PERSONAL_OR_CHAT = (
 
 
 def looks_like_video_topic(prompt: str) -> bool:
-    p = prompt.strip().lower()
-    if len(p) < 8:
-        return False
-    if any(p.startswith(c) for c in PERSONAL_OR_CHAT):
-        return False
-    if any(k in p for k in PERSONAL_OR_CHAT):
-        return False
-    if any(k in p for k in VIDEO_KEYWORDS):
+    p = (prompt or "").strip().lower()
+    if p.startswith("/video"):
         return True
-    if p.endswith("?"):
-        return False
-    words = p.split()
-    if 3 <= len(words) <= 8 and not any(
-        w in p for w in ("je ", "j'", "moi ", "mon ", "ma ", "mes ", "tu ", "il ", "elle ")
-    ):
-        return True
-    return False
+    explicit = (
+        "génère une vidéo", "genere une video",
+        "crée une vidéo", "cree une video",
+        "fais une vidéo", "fais une video",
+        "créer une vidéo", "creer une video",
+        "documentaire sur", "scénario vidéo", "scenario video",
+        "assemble la vidéo", "assemble la video",
+    )
+    return any(k in p for k in explicit)
 
 
 def enrich_scenes(scenes, topic):
@@ -121,10 +116,13 @@ def api_tts(req: TTSRequest):
 def api_ask(req: PromptRequest):
     try:
         if looks_like_video_topic(req.prompt):
-            scenes = generate_scenario(req.prompt, 4)
-            scenes, profile = enrich_scenes(scenes, req.prompt)
+            topic = req.prompt.strip()
+            if topic.lower().startswith("/video"):
+                topic = topic[6:].strip() or topic
+            scenes = generate_scenario(topic, 4)
+            scenes, profile = enrich_scenes(scenes, topic)
             qc = run_qc(scenes, profile)
-            intro = f"J'ai préparé un scénario de {len(scenes)} scènes pour « {req.prompt} ». Voici les plans sélectionnés :"
+            intro = f"J'ai préparé un scénario de {len(scenes)} scènes pour « {topic} ». Voici les plans sélectionnés :"
             return {"text": intro, "scenes": scenes, "qc": qc}
         _, text = ask_ai(req.prompt, req.history)
         return {"text": text}
