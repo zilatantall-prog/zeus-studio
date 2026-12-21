@@ -12,9 +12,7 @@ ENV = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(ENV, override=True)
 
 MODELS = [
-    "cognitivecomputations/dolphin-mistral-24b-venice-edition",
-    "cognitivecomputations/dolphin-mixtral-8x22b",
-    "cognitivecomputations/dolphin3.0-mistral-24b",
+    "nousresearch/hermes-4-405b",
 ]
 
 SYSTEM_PROMPT = (
