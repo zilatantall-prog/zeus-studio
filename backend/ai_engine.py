@@ -37,8 +37,13 @@ def _ssl_context():
     return ctx
 
 
-def ask_ai(prompt, history=None, retries=3):
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+def ask_ai(prompt, history=None, retries=3, is_creator=False):
+    system = SYSTEM_PROMPT
+    if is_creator:
+        system += ("\n\nNote importante : l'utilisateur actuel est Ousmane, ton créateur. "
+                   "Tu peux lui parler avec plus de proximité, le reconnaître comme ton créateur, "
+                   "être plus direct avec lui, mais reste professionnel et utile.")
+    messages = [{"role": "system", "content": system}]
     if history:
         for item in history[-12:]:
             role = item.get("role")

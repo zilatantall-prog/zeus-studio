@@ -126,6 +126,7 @@ async def auth_middleware(request: Request, call_next):
         else:
             if not verify_code_request(code, device):
                 return JSONResponse({"detail": "Code invalide ou appareil non autorisé"}, status_code=401)
+            request.state.is_creator = is_admin(code)
     return await call_next(request)
 
 
@@ -166,8 +167,9 @@ def api_tts(req: TTSRequest):
         raise HTTPException(status_code=500, detail=f"Erreur TTS : {e}")
 
 @app.post("/api/ask")
-def api_ask(req: PromptRequest):
+def api_ask(req: PromptRequest, request: Request):
     try:
+        creator = bool(getattr(request.state, "is_creator", False))
         if looks_like_video_topic(req.prompt):
             topic = clean_topic(req.prompt)
             scenes = generate_scenario(topic, 4)
@@ -175,7 +177,7 @@ def api_ask(req: PromptRequest):
             qc = run_qc(scenes, profile)
             intro = f"J'ai préparé un scénario de {len(scenes)} scènes pour « {topic} ». Voici les plans sélectionnés :"
             return {"text": intro, "scenes": scenes, "qc": qc}
-        _, text = ask_ai(req.prompt, req.history)
+        _, text = ask_ai(req.prompt, req.history, is_creator=creator)
         return {"text": text}
     except (SystemExit, Exception) as e:
         raise HTTPException(status_code=500, detail=str(e))
