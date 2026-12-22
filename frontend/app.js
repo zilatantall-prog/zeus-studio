@@ -5,58 +5,120 @@ const sendBtn = document.getElementById("send");
 const newChatBtn = document.getElementById("new-chat");
 const modeBadge = document.getElementById("mode-badge");
 const modeToast = document.getElementById("mode-toast");
+const loginOverlay = document.getElementById("login-overlay");
+const loginInput = document.getElementById("login-code");
+const loginBtn = document.getElementById("login-btn");
+const loginError = document.getElementById("login-error");
 
+function getDeviceId() {
+  let d = localStorage.getItem("zeus_device");
+  if (!d) {
+    d = "dev_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem("zeus_device", d);
+  }
+  return d;
+}
+function getCode() { return localStorage.getItem("zeus_code") || ""; }
+function setCode(c) { localStorage.setItem("zeus_code", c); }
+function clearCode() { localStorage.removeItem("zeus_code"); }
+
+function authHeaders() {
+  return {
+    "X-Zeus-Code": getCode(),
+    "X-Zeus-Device": getDeviceId(),
+  };
+}
+
+async function verifyCode(code) {
+  const res = await fetch("/api/codes/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, device_id: getDeviceId() }),
+  });
+  if (!res.ok) return null;
+  return await res.json();
+}
+
+function showLogin(msg) {
+  loginOverlay.classList.remove("hidden");
+  chatEl.style.display = "none";
+  document.querySelector(".mode-bar").style.display = "none";
+  formEl.style.display = "none";
+  if (msg) loginError.textContent = msg;
+  loginInput.focus();
+}
+function hideLogin() {
+  loginOverlay.classList.add("hidden");
+  chatEl.style.display = "";
+  document.querySelector(".mode-bar").style.display = "";
+  formEl.style.display = "";
+  loginError.textContent = "";
+}
+
+loginBtn.addEventListener("click", async () => {
+  const code = loginInput.value.trim().toUpperCase();
+  if (!code) return;
+  loginBtn.disabled = true;
+  loginError.textContent = "";
+  try {
+    const info = await verifyCode(code);
+    if (!info || !info.ok) {
+      loginError.textContent = "Code invalide ou déjà utilisé sur un autre appareil.";
+      return;
+    }
+    setCode(code);
+    hideLogin();
+    initApp();
+  } catch (e) {
+    loginError.textContent = "Erreur réseau. Réessaie.";
+  } finally {
+    loginBtn.disabled = false;
+  }
+});
+
+loginInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") loginBtn.click();
+});
+
+// ---------- App ----------
 const MODES = {
   discussion: { label: "Discussion", toast: "⚡ Mode Discussion", welcome: "Bonjour, je suis ZEUS. Pose-moi une question ou parlons librement." },
   video:      { label: "Vidéo",      toast: "🎬 Mode Vidéo",      welcome: "Mode Vidéo prêt. Donne-moi un sujet de documentaire à créer." },
   securite:   { label: "Sécurité",   toast: "🛡️ Mode Sécurité",   welcome: "Mode Sécurité (audit / défensif). Décris ta cible autorisée." },
   labo:       { label: "Laboratoire",toast: "🔴 Mode Laboratoire",welcome: "Mode Laboratoire activé. Réservé aux tests sur tes appareils autorisés." }
 };
-
 const panes = {
   discussion: { html: "", history: [] },
   video:      { html: "", history: [] },
   securite:   { html: "", history: [] },
   labo:       { html: "", history: [] }
 };
-
 let currentMode = "discussion";
 let busy = false;
 let toastTimer = null;
+let started = false;
+let history = [];
 
 function md(text) {
-  if (window.marked) {
-    marked.setOptions({ breaks: true, gfm: true });
-    return marked.parse(text || "");
-  }
+  if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); return marked.parse(text || ""); }
   return (text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
 }
-
 function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
 
 function addUserBubble(text) {
   const div = document.createElement("div");
-  div.className = "msg user";
-  div.textContent = text;
-  chatEl.appendChild(div);
-  scrollDown();
+  div.className = "msg user"; div.textContent = text;
+  chatEl.appendChild(div); scrollDown();
 }
-
 function addZeusMessage(text) {
   const div = document.createElement("div");
-  div.className = "msg zeus";
-  div.innerHTML = md(text);
-  chatEl.appendChild(div);
-  scrollDown();
+  div.className = "msg zeus"; div.innerHTML = md(text);
+  chatEl.appendChild(div); scrollDown();
 }
-
 function addTyping() {
   const div = document.createElement("div");
-  div.className = "msg typing";
-  div.textContent = "ZEUS réfléchit...";
-  chatEl.appendChild(div);
-  scrollDown();
-  return div;
+  div.className = "msg typing"; div.textContent = "ZEUS réfléchit...";
+  chatEl.appendChild(div); scrollDown(); return div;
 }
 
 function addScenes(scenes, topic) {
@@ -65,7 +127,6 @@ function addScenes(scenes, topic) {
   scenes.forEach((s) => {
     const card = document.createElement("div");
     card.className = "scene-card";
-
     const title = document.createElement("div");
     title.className = "scene-title";
     title.textContent = `Scène ${s.scene || ""} — ${s.visual_query || ""}`;
@@ -77,39 +138,31 @@ function addScenes(scenes, topic) {
       badge.textContent = "Illustration technique générée — non photographique";
       card.appendChild(badge);
     }
-
     if (s.media && s.media.url) {
       if (s.media.type === "video") {
         const vid = document.createElement("video");
-        vid.className = "scene-media";
-        vid.src = s.media.url;
+        vid.className = "scene-media"; vid.src = s.media.url;
         vid.controls = true; vid.muted = true; vid.playsInline = true; vid.preload = "metadata";
         vid.addEventListener("click", () => { if (vid.requestFullscreen) vid.requestFullscreen(); });
         card.appendChild(vid);
       } else {
         const img = document.createElement("img");
-        img.className = "scene-media";
-        img.src = s.media.url;
-        img.alt = s.visual_query || "média";
-        img.loading = "lazy";
+        img.className = "scene-media"; img.src = s.media.url;
+        img.alt = s.visual_query || "média"; img.loading = "lazy";
         img.addEventListener("click", () => { if (img.requestFullscreen) img.requestFullscreen(); });
         card.appendChild(img);
       }
     }
-
     const narr = document.createElement("div");
-    narr.className = "scene-narration";
-    narr.innerHTML = md(s.narration || "");
+    narr.className = "scene-narration"; narr.innerHTML = md(s.narration || "");
     card.appendChild(narr);
 
     if (s.audio && s.audio.audio_url) {
       const audio = document.createElement("audio");
-      audio.className = "scene-audio";
-      audio.src = s.audio.audio_url;
+      audio.className = "scene-audio"; audio.src = s.audio.audio_url;
       audio.controls = true; audio.preload = "metadata";
       card.appendChild(audio);
     }
-
     if (s.media && s.media.source) {
       const srcEl = document.createElement("div");
       srcEl.className = "scene-query";
@@ -123,7 +176,6 @@ function addScenes(scenes, topic) {
   renderBtn.className = "render-btn";
   renderBtn.textContent = "🎬 Assembler la vidéo finale (9:16)";
   wrap.appendChild(renderBtn);
-
   const videoResultWrap = document.createElement("div");
   wrap.appendChild(videoResultWrap);
 
@@ -134,9 +186,10 @@ function addScenes(scenes, topic) {
     try {
       const res = await fetch("/api/video", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ topic, num_scenes: scenes.length }),
       });
+      if (res.status === 401) { clearCode(); showLogin("Session expirée."); return; }
       const raw = await res.text();
       let data;
       try { data = JSON.parse(raw); } catch { throw new Error("Réponse serveur invalide. Réessaie."); }
@@ -176,18 +229,14 @@ function showToast(text) {
 
 function initModePane(mode) {
   chatEl.innerHTML = "";
-  const cfg = MODES[mode];
   const welcome = document.createElement("div");
   welcome.className = "msg zeus";
-  welcome.innerHTML = md(cfg.welcome);
+  welcome.innerHTML = md(MODES[mode].welcome);
   chatEl.appendChild(welcome);
 }
 
 function switchMode(newMode) {
-  if (newMode === currentMode) return;
-  if (busy) return;
-
-  // Sauvegarde l'espace actuel
+  if (newMode === currentMode || busy) return;
   panes[currentMode].html = chatEl.innerHTML;
   panes[currentMode].history = history.slice();
 
@@ -204,7 +253,6 @@ function switchMode(newMode) {
       b.classList.toggle("active", b.dataset.mode === newMode);
     });
 
-    // Restaure l'espace du mode cible
     if (panes[newMode].html) {
       chatEl.innerHTML = panes[newMode].html;
       history.length = 0;
@@ -216,12 +264,10 @@ function switchMode(newMode) {
 
     chatEl.classList.remove("switching-out");
     chatEl.classList.add("switching-in");
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        chatEl.classList.remove("switching-in");
-        scrollDown();
-      });
-    });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      chatEl.classList.remove("switching-in");
+      scrollDown();
+    }));
 
     showToast(MODES[newMode].toast);
     promptEl.placeholder =
@@ -232,85 +278,103 @@ function switchMode(newMode) {
   }, 160);
 }
 
-let history = panes[currentMode].history;
-
 function autoGrow() {
   promptEl.style.height = "auto";
   promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
 }
-promptEl.addEventListener("input", autoGrow);
 
-formEl.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (busy) return;
-  const prompt = promptEl.value.trim();
-  if (!prompt) return;
+function initApp() {
+  if (started) return;
+  started = true;
+  history = panes[currentMode].history;
 
-  busy = true;
-  sendBtn.disabled = true;
+  promptEl.addEventListener("input", autoGrow);
 
-  const outgoing = (currentMode === "video" && !prompt.toLowerCase().startsWith("/video"))
-    ? "/video " + prompt
-    : prompt;
-
-  addUserBubble(prompt);
-  promptEl.value = "";
-  autoGrow();
-
-  const typing = addTyping();
-
-  try {
-    const res = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: outgoing, history }),
-    });
-    const data = await res.json();
-    typing.remove();
-    if (!res.ok) throw new Error(data.detail || "Erreur serveur");
-    addZeusMessage(data.text || "");
-    if (data.scenes && data.scenes.length) {
-      addScenes(data.scenes, outgoing.replace(/^\/video\s+/i, ""));
-    }
-    history.push({ role: "user", content: prompt });
-    history.push({ role: "assistant", content: data.text || "" });
-    panes[currentMode].history = history.slice();
-  } catch (err) {
-    typing.remove();
-    addZeusMessage("Erreur : " + err.message);
-  } finally {
-    busy = false;
-    sendBtn.disabled = false;
-    promptEl.focus();
-  }
-});
-
-promptEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
+  formEl.addEventListener("submit", async (e) => {
     e.preventDefault();
-    formEl.requestSubmit();
-  }
-});
+    if (busy) return;
+    const prompt = promptEl.value.trim();
+    if (!prompt) return;
+    busy = true;
+    sendBtn.disabled = true;
 
-document.querySelectorAll(".mode-btn").forEach((btn) => {
-  btn.addEventListener("click", () => switchMode(btn.dataset.mode));
-});
+    const outgoing = (currentMode === "video" && !prompt.toLowerCase().startsWith("/video"))
+      ? "/video " + prompt : prompt;
 
-newChatBtn.addEventListener("click", () => {
-  panes[currentMode].html = "";
-  panes[currentMode].history = [];
-  history.length = 0;
-  initModePane(currentMode);
-  showToast("Nouvelle conversation");
-});
+    addUserBubble(prompt);
+    promptEl.value = "";
+    autoGrow();
+    const typing = addTyping();
 
-document.body.dataset.mode = currentMode;
-modeBadge.textContent = MODES[currentMode].label;
-initModePane(currentMode);
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update()));
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=13").catch(() => {});
+    try {
+      const res = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ prompt: outgoing, history }),
+      });
+      if (res.status === 401) { typing.remove(); clearCode(); showLogin("Session expirée."); return; }
+      const data = await res.json();
+      typing.remove();
+      if (!res.ok) throw new Error(data.detail || "Erreur serveur");
+      addZeusMessage(data.text || "");
+      if (data.scenes && data.scenes.length) {
+        addScenes(data.scenes, outgoing.replace(/^\/video\s+/i, ""));
+      }
+      history.push({ role: "user", content: prompt });
+      history.push({ role: "assistant", content: data.text || "" });
+      panes[currentMode].history = history.slice();
+    } catch (err) {
+      typing.remove();
+      addZeusMessage("Erreur : " + err.message);
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      promptEl.focus();
+    }
   });
+
+  promptEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); formEl.requestSubmit(); }
+  });
+
+  document.querySelectorAll(".mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+  });
+
+  newChatBtn.addEventListener("click", () => {
+    panes[currentMode].html = "";
+    panes[currentMode].history = [];
+    history.length = 0;
+    initModePane(currentMode);
+    showToast("Nouvelle conversation");
+  });
+
+  document.body.dataset.mode = currentMode;
+  modeBadge.textContent = MODES[currentMode].label;
+  initModePane(currentMode);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update()));
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js?v=14").catch(() => {});
+    });
+  }
 }
+
+async function boot() {
+  const code = getCode();
+  if (!code) { showLogin(); return; }
+  try {
+    const info = await verifyCode(code);
+    if (!info || !info.ok) {
+      clearCode();
+      showLogin("Code invalide ou déjà utilisé sur un autre appareil.");
+      return;
+    }
+    hideLogin();
+    initApp();
+  } catch (e) {
+    showLogin("Connexion impossible. Réessaie.");
+  }
+}
+boot();

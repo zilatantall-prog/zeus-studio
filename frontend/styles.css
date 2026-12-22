@@ -253,3 +253,27 @@ body[data-mode="labo"] .composer-inner     { border-color: rgba(239,68,68,0.5); 
 }
 .send-btn:active { transform: scale(0.92); }
 .send-btn:disabled { opacity: 0.4; cursor: wait; }
+
+#login-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(13,13,13,0.97);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+#login-overlay.hidden { display: none; }
+.login-box { width: 100%; max-width: 360px; }
+.login-box h2 { font-size: 1.5rem; margin: 0 0 8px; }
+.login-box p { color: var(--muted); font-size: 0.85rem; margin: 0 0 18px; }
+.login-input {
+  width: 100%; background: #1a1a1a; border: 1px solid var(--border);
+  color: #fff; padding: 12px 14px; border-radius: 12px;
+  font-size: 1rem; font-family: monospace; letter-spacing: 1px;
+  margin-bottom: 10px; text-transform: uppercase;
+}
+.login-btn {
+  width: 100%; padding: 12px; border: none; border-radius: 12px;
+  background: var(--accent); color: #fff; font-weight: 700;
+  cursor: pointer; font-size: 1rem;
+}
+.login-btn:disabled { opacity: 0.5; }
+.login-error { color: #f87171; font-size: 0.85rem; margin-top: 10px; min-height: 18px; }
