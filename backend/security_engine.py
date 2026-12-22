@@ -58,10 +58,12 @@ def passive_web_audit(url):
 
 def run_security_task(prompt, history=None):
     p = (prompt or "").strip()
-    url_match = re.search(r"https?://[^\s]+", p)
+    url_match = re.search(r"(https?://[^\s]+|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:/[^\s]*)?)", p)
 
     if url_match:
         url = url_match.group(0).rstrip(".,);")
+        if not url.startswith("http"):
+            url = "https://" + url
         findings, meta, raw = passive_web_audit(url)
         critical = sum(1 for f in findings if f["severity"] in ("critique", "haute"))
         total_real = sum(1 for f in findings if f["severity"] != "info")
