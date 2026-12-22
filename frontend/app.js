@@ -307,7 +307,9 @@ function initApp() {
     const typing = addTyping();
 
     try {
-      const res = await fetch("/api/ask", {
+      const endpoint = currentMode === "securite" ? "/api/security/audit" :
+                       currentMode === "labo" ? "/api/labo/task" : "/api/ask";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ prompt: outgoing, history }),
@@ -317,6 +319,11 @@ function initApp() {
       typing.remove();
       if (!res.ok) throw new Error(data.detail || "Erreur serveur");
       addZeusMessage(data.text || "");
+      if (data.report) {
+        const ok = data.report.verification && data.report.verification.status === "verified";
+        const badge = ok ? "✅ Tâche terminée — Vérifiée" : "⚠️ Tâche terminée — À vérifier";
+        addZeusMessage(badge + "\n\nRapport enregistré : `" + data.report.id + "`. Ouvre **Rapports** en haut pour le détail.");
+      }
       if (data.scenes && data.scenes.length) {
         addScenes(data.scenes, outgoing.replace(/^\/video\s+/i, ""));
       }
@@ -378,3 +385,72 @@ async function boot() {
   }
 }
 boot();
+
+
+const reportsOverlay = document.getElementById("reports-overlay");
+const reportsList = document.getElementById("reports-list");
+const reportDetail = document.getElementById("report-detail");
+const btnReports = document.getElementById("btn-reports");
+const reportsClose = document.getElementById("reports-close");
+
+async function openReports() {
+  reportsOverlay.classList.remove("hidden");
+  reportsList.innerHTML = "<p style='color:#9b9b9b'>Chargement...</p>";
+  reportDetail.innerHTML = "";
+  try {
+    const res = await fetch("/api/reports", { headers: authHeaders() });
+    if (res.status === 401) { reportsOverlay.classList.add("hidden"); clearCode(); showLogin("Session expirée."); return; }
+    const data = await res.json();
+    const reports = data.reports || [];
+    if (!reports.length) {
+      reportsList.innerHTML = "<p style='color:#9b9b9b'>Aucun rapport pour l’instant.</p>";
+      return;
+    }
+    reportsList.innerHTML = reports.map((r) => {
+      const ok = r.verification === "verified";
+      const badge = ok ? '<span class="badge-ok">✅ Vérifié</span>' : '<span class="badge-warn">⚠️ À vérifier</span>';
+      return `<div class="report-card ${r.mode}" data-id="${r.id}">
+        <div class="report-title">${r.title}</div>
+        <div class="report-meta">${r.mode} · ${r.created_at} · ${r.findings_count} constat(s)</div>
+        ${badge}
+      </div>`;
+    }).join("");
+    reportsList.querySelectorAll(".report-card").forEach((card) => {
+      card.addEventListener("click", () => showReport(card.dataset.id));
+    });
+  } catch (e) {
+    reportsList.innerHTML = "<p style='color:#f87171'>Erreur chargement rapports.</p>";
+  }
+}
+
+async function showReport(id) {
+  reportDetail.innerHTML = "<p style='color:#9b9b9b'>Chargement du rapport...</p>";
+  try {
+    const res = await fetch("/api/reports/" + id, { headers: authHeaders() });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.detail || "Erreur");
+    const checks = (r.verification && r.verification.checks || [])
+      .map((c) => `${c.ok ? "✅" : "⚠️"} ${c.name} — ${c.detail}`).join("<br>");
+    const findings = (r.findings || []).map((f) => `
+      <div class="report-finding">
+        <strong>[${f.severity}] ${f.title}</strong><br>
+        <span>${f.detail || ""}</span><br>
+        <em style="color:#9b9b9b">Conseil : ${f.recommendation || ""}</em>
+      </div>`).join("");
+    const raw = r.raw_logs ? `<details style="margin-top:8px"><summary>Sortie brute</summary><pre style="white-space:pre-wrap;font-size:0.75rem">${r.raw_logs.slice(0, 2000)}</pre></details>` : "";
+    reportDetail.innerHTML = `
+      <h3 style="margin:0 0 6px">${r.title}</h3>
+      <div class="report-meta">Mode : ${r.mode} · Cible : ${r.target || "non spécifiée"}</div>
+      <p>${r.summary || ""}</p>
+      <div><strong>Vérification :</strong><br>${checks || "Aucune"}</div>
+      <div style="margin-top:10px"><strong>Constats :</strong>${findings || "<p>Aucun</p>"}</div>
+      ${raw}
+    `;
+  } catch (e) {
+    reportDetail.innerHTML = "<p style='color:#f87171'>Erreur : " + e.message + "</p>";
+  }
+}
+
+if (btnReports) btnReports.addEventListener("click", openReports);
+if (reportsClose) reportsClose.addEventListener("click", () => reportsOverlay.classList.add("hidden"));
+if (reportsOverlay) reportsOverlay.addEventListener("click", (e) => { if (e.target === reportsOverlay) reportsOverlay.classList.add("hidden"); });

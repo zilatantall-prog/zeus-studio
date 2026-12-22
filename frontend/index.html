@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json?v=14">
+  <link rel="manifest" href="/manifest.json?v=15">
   <meta name="theme-color" content="#0d0d0d">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/styles.css?v=14">
+  <link rel="stylesheet" href="/styles.css?v=15">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body data-mode="discussion">
@@ -28,7 +28,7 @@
       <span class="brand">⚡ ZEUS</span>
       <span id="mode-badge" class="mode-badge">Discussion</span>
     </div>
-    <button id="new-chat" class="new-chat" type="button">Nouveau</button>
+    <div class="top-actions"><button id="btn-reports" class="new-chat" type="button">Rapports</button><button id="new-chat" class="new-chat" type="button">Nouveau</button></div>
   </header>
 
   <div id="mode-toast" class="mode-toast"></div>
@@ -48,6 +48,16 @@
     </div>
   </form>
 
-  <script src="/app.js?v=14"></script>
+  <div id="reports-overlay" class="reports-overlay hidden">
+    <div class="reports-panel">
+      <div class="reports-header">
+        <span>📋 Rapports & Tâches</span>
+        <button id="reports-close" type="button">✕</button>
+      </div>
+      <div id="reports-list" class="reports-list"></div>
+      <div id="report-detail" class="report-detail"></div>
+    </div>
+  </div>
+  <script src="/app.js?v=15"></script>
 </body>
 </html>
