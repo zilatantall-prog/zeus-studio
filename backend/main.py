@@ -13,18 +13,14 @@ from backend.auth_engine import (
 )
 from backend.media_engine import ILLUS_DIR, select_media_for_scene
 from backend.qc_engine import run_qc
+from backend.report_engine import create_report, get_report, list_reports
+from backend.security_engine import run_security_task
 from backend.topic_profile import build_topic_profile
 from backend.voice_engine import generate_voice
 from backend.video_engine import generate_video
 
-app = FastAPI(title="ZEUS STUDIO API", version="0.9.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="ZEUS STUDIO API", version="0.9.1")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 STORAGE = Path(__file__).resolve().parent.parent / "storage"
 AUDIO_DIR = STORAGE / "audio"
@@ -65,16 +61,22 @@ class GenerateRequest(BaseModel):
 class CodeActionRequest(BaseModel):
     code: str
 
+class LaboSubmitRequest(BaseModel):
+    title: str
+    target: str = "non spécifié"
+    command: str = ""
+    status: str = "SUCCESS"
+    output: str = ""
+    notes: str = ""
+
 
 VIDEO_KEYWORDS = ("vidéo","video","documentaire","scénario","scenario","film","montage","clip","génère une vidéo","genere une video","crée une vidéo","cree une video","fais une vidéo","fais une video","assemble","réalise une vidéo","realise une video")
 PERSONAL_OR_CHAT = ("bonjour","salut","bonsoir","hello","coucou","merci","ok","oui","non","qui es","qui t","qui ta","comment","pourquoi","tu es","aide","ça va","ca va","ma copine","mon copain","ma femme","mon mari","m'a trompé","ma trompe","tromper","rupture","je l'aime","je souffre","je suis triste","j'ai mal","mon cœur","mon coeur","amour","elle m'a","il m'a","jaloux","jalouse")
-
 
 def _strip_accents(txt: str) -> str:
     return (txt.replace("é","e").replace("è","e").replace("ê","e")
                .replace("à","a").replace("â","a").replace("ù","u")
                .replace("û","u").replace("ô","o").replace("î","i").replace("ç","c"))
-
 
 def looks_like_video_topic(prompt: str) -> bool:
     raw = (prompt or "").strip().lower()
@@ -88,13 +90,11 @@ def looks_like_video_topic(prompt: str) -> bool:
     actions = ("cree","creer","genere","generer","fais","faire","realise","realiser","fabrique","fabriquer","assemble","assembler","je veux","donne moi","prepare","preparer")
     return any(a in p for a in actions)
 
-
 def clean_topic(prompt: str) -> str:
     t = (prompt or "").strip()
     t = re.sub(r"^/video\s+", "", t, flags=re.IGNORECASE)
     t = re.sub(r"(?i)^(cr[ée]+e?|g[ée]n[èe]re?|fais|faire|r[ée]alise|fabrique)\s*(moi\s*)?(une\s+|un\s+)?(vid[ée]o|documentaire|sc[ée]nario|film)\s*(sur\s+|de\s+|concernant\s+)?", "", t).strip()
     return t or prompt
-
 
 def enrich_scenes(scenes, topic):
     profile = build_topic_profile(topic)
@@ -110,8 +110,6 @@ def enrich_scenes(scenes, topic):
         enriched.append(s)
     return enriched, profile
 
-
-# ---------- Middleware d'authentification ----------
 OPEN_API = {"/api/codes/verify"}
 
 @app.middleware("http")
@@ -131,7 +129,6 @@ async def auth_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-# ---------- Codes d'accès ----------
 @app.post("/api/codes/verify")
 def codes_verify(req: VerifyRequest):
     ok = verify_code_request(req.code, req.device_id)
@@ -157,7 +154,6 @@ def codes_reset(req: CodeActionRequest):
     return {"reset": reset_device(req.code)}
 
 
-# ---------- Routes existantes ----------
 @app.get("/health")
 def health():
     return {"status": "ok", "project": "zeus-studio"}
@@ -184,6 +180,66 @@ def api_ask(req: PromptRequest):
     except (SystemExit, Exception) as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.post("/api/security/audit")
+def api_security_audit(req: PromptRequest):
+    try:
+        return run_security_task(req.prompt, req.history)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur sécurité : {e}")
+
+@app.post("/api/labo/task")
+def api_labo_task(req: PromptRequest):
+    try:
+        guide = (
+            "Mode Laboratoire (rouge) côté architecture : utilise tes outils locaux sur l'appareil de test autorisé, "
+            "puis envoie le résultat structuré à /api/labo/submit avec title, target, command, status, output. "
+            "Question de l'utilisateur : " + req.prompt
+        )
+        _, text = ask_ai(guide, req.history)
+        return {"text": text, "note": "Passerelle prête : POST /api/labo/submit depuis Kali/Dolphin."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur labo : {e}")
+
+@app.post("/api/labo/submit")
+def api_labo_submit(req: LaboSubmitRequest):
+    try:
+        output_clean = (req.output or "").strip()
+        checks = [
+            {"name": "commande_renseignee", "ok": bool(req.command.strip()), "detail": req.command[:80]},
+            {"name": "sortie_non_vide", "ok": bool(output_clean), "detail": f"{len(output_clean)} caractères"},
+            {"name": "statut_succes", "ok": req.status.upper() == "SUCCESS", "detail": req.status},
+        ]
+        status = "verified" if all(c["ok"] for c in checks) else "needs_review"
+        findings = [{
+            "severity": "info",
+            "title": req.title or "Résultat labo",
+            "detail": (req.notes or output_clean[:1200]),
+            "recommendation": "Consulter la sortie brute et rejouer uniquement sur appareil autorisé si besoin."
+        }]
+        report = create_report(
+            mode="labo",
+            title=req.title or "Résultat laboratoire",
+            target=req.target,
+            summary=req.notes or output_clean[:400],
+            findings=findings,
+            raw_logs=output_clean,
+            verification={"status": status, "checks": checks},
+        )
+        return {"ok": True, "report": report}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur soumission labo : {e}")
+
+@app.get("/api/reports")
+def api_reports():
+    return {"reports": list_reports()}
+
+@app.get("/api/reports/{report_id}")
+def api_report_detail(report_id: str):
+    r = get_report(report_id)
+    if not r:
+        raise HTTPException(status_code=404, detail="Rapport introuvable")
+    return r
+
 @app.post("/api/scenario")
 def api_scenario(req: ScenarioRequest):
     try:
@@ -208,7 +264,6 @@ def api_video(req: VideoRequest):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur montage vidéo : {e}")
-
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/", StaticFiles(directory=str(FRONTEND), html=True), name="frontend")
