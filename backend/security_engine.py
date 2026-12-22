@@ -1,6 +1,9 @@
 import re, ssl, urllib.request
 from backend.ai_engine import ask_ai
 from backend.report_engine import create_report
+from backend.verification_engine import (
+    factual_check_security, skeptical_audit, combine_verification
+)
 
 
 def _ssl_ctx():
@@ -68,16 +71,14 @@ def run_security_task(prompt, history=None):
         critical = sum(1 for f in findings if f["severity"] in ("critique", "haute"))
         total_real = sum(1 for f in findings if f["severity"] != "info")
 
-        checks = [
+        base_checks = [
             {"name": "cible_joignable", "ok": bool(meta["reachable"]), "detail": f"HTTP {meta['status']}" if meta["reachable"] else "Injoignable"},
             {"name": "analyse_effectuee", "ok": len(findings) > 0, "detail": f"{len(findings)} constats"},
         ]
         if any(f["title"] == "Accès impossible" for f in findings):
-            status = "needs_review"
-            checks.append({"name": "audit_complet", "ok": False, "detail": "Cible non joignable"})
+            base_checks.append({"name": "audit_complet", "ok": False, "detail": "Cible non joignable"})
         else:
-            status = "verified" if meta["reachable"] else "needs_review"
-            checks.append({"name": "audit_complet", "ok": True, "detail": "En-têtes analysés"})
+            base_checks.append({"name": "audit_complet", "ok": bool(meta["reachable"]), "detail": "En-têtes analysés"})
 
         try:
             _, summary = ask_ai(
@@ -86,6 +87,10 @@ def run_security_task(prompt, history=None):
         except Exception:
             summary = f"Audit passif de {url}. {total_real} constat(s), {critical} de sévérité haute/critique."
 
+        factual_errors = factual_check_security(findings, raw)
+        skeptical = skeptical_audit(p, raw, summary + "\n\nConstats: " + str(findings)[:1500])
+        verification = combine_verification(factual_errors, skeptical, base_checks)
+
         report = create_report(
             mode="securite",
             title=f"Audit passif — {url}",
@@ -93,9 +98,10 @@ def run_security_task(prompt, history=None):
             summary=summary,
             findings=findings,
             raw_logs=raw,
-            verification={"status": status, "checks": checks},
+            verification=verification,
         )
-        text = f"Audit passif terminé pour {url}. Vérification : {status}.\n\n{summary}"
+        badge = {"verified": "Vérifiée", "needs_review": "À vérifier", "incoherent": "Incohérente"}.get(verification["status"], verification["status"])
+        text = f"Audit passif terminé pour {url}. Vérification : {badge}.\n\n{summary}"
         return {"text": text, "report": report}
 
     try:
@@ -112,6 +118,6 @@ def run_security_task(prompt, history=None):
         target="non spécifié",
         summary=answer[:400],
         findings=findings,
-        verification={"status": status, "checks": checks},
+        verification={"status": status, "checks": checks, "skeptical": {"score": 0.0, "fiable": False, "erreurs": []}},
     )
     return {"text": answer, "report": report}

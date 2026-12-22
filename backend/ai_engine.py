@@ -100,3 +100,36 @@ def generate_scenario(topic, num_scenes=5):
     if start != -1 and end != -1 and end > start:
         cleaned = cleaned[start:end + 1]
     return _json.loads(cleaned)
+
+
+def ask_ai_with_system(system_prompt, prompt, retries=3):
+    """Variante de ask_ai avec un prompt système personnalisé (audit sceptique)."""
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": prompt},
+    ]
+    body = {"models": MODELS, "messages": messages}
+    key = os.environ["OPENROUTER_API_KEY"]
+    for attempt in range(1, retries + 1):
+        try:
+            request = urllib.request.Request(
+                "https://openrouter.ai/api/v1/chat/completions",
+                data=json.dumps(body).encode(),
+                headers={
+                    "Authorization": f"Bearer {key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=180, context=_ssl_context()) as r:
+                data = json.load(r)
+            if "choices" not in data:
+                raise SystemExit(f"Réponse inattendue : {data}")
+            return data.get("model", "?"), data["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"Erreur {e.code} : {e.read().decode()}")
+        except ssl.SSLError as e:
+            if attempt < retries:
+                time.sleep(2)
+            else:
+                raise SystemExit(f"Erreur SSL après {retries} tentatives : {e}")

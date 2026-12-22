@@ -294,3 +294,5 @@ body[data-mode="labo"] .composer-inner     { border-color: rgba(239,68,68,0.5); 
 .badge-warn { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(251,191,36,0.15); color: #fbbf24; font-size: 0.72rem; font-weight: 700; }
 .report-detail { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 0.9rem; line-height: 1.5; }
 .report-finding { margin-bottom: 8px; padding: 8px; border-radius: 8px; background: #1a1a1a; }
+
+.badge-bad { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(239,68,68,0.15); color: #f87171; font-size: 0.72rem; font-weight: 700; }

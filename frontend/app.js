@@ -320,9 +320,17 @@ function initApp() {
       if (!res.ok) throw new Error(data.detail || "Erreur serveur");
       addZeusMessage(data.text || "");
       if (data.report) {
-        const ok = data.report.verification && data.report.verification.status === "verified";
-        const badge = ok ? "✅ Tâche terminée — Vérifiée" : "⚠️ Tâche terminée — À vérifier";
-        addZeusMessage(badge + "\n\nRapport enregistré : `" + data.report.id + "`. Ouvre **Rapports** en haut pour le détail.");
+        const st = (data.report.verification && data.report.verification.status) || "needs_review";
+        let badge;
+        if (st === "verified") badge = "✅ Tâche terminée — Vérifiée";
+        else if (st === "incoherent") badge = "❌ Tâche terminée — Incohérence détectée";
+        else badge = "⚠️ Tâche terminée — À vérifier";
+        const sk = data.report.verification && data.report.verification.skeptical;
+        let skTxt = "";
+        if (sk && typeof sk.score === "number") {
+          skTxt = "\n\nAudit sceptique : fiable=" + (sk.fiable ? "oui" : "non") + ", score=" + sk.score.toFixed(2);
+        }
+        addZeusMessage(badge + skTxt + "\n\nRapport enregistré : `" + data.report.id + "`. Ouvre **Rapports** en haut pour le détail.");
       }
       if (data.scenes && data.scenes.length) {
         addScenes(data.scenes, outgoing.replace(/^\/video\s+/i, ""));
@@ -407,8 +415,10 @@ async function openReports() {
       return;
     }
     reportsList.innerHTML = reports.map((r) => {
-      const ok = r.verification === "verified";
-      const badge = ok ? '<span class="badge-ok">✅ Vérifié</span>' : '<span class="badge-warn">⚠️ À vérifier</span>';
+      let badge;
+      if (r.verification === "verified") badge = '<span class="badge-ok">✅ Vérifié</span>';
+      else if (r.verification === "incoherent") badge = '<span class="badge-bad">❌ Incohérent</span>';
+      else badge = '<span class="badge-warn">⚠️ À vérifier</span>';
       return `<div class="report-card ${r.mode}" data-id="${r.id}">
         <div class="report-title">${r.title}</div>
         <div class="report-meta">${r.mode} · ${r.created_at} · ${r.findings_count} constat(s)</div>
