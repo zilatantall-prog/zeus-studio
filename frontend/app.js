@@ -3,39 +3,36 @@ const formEl = document.getElementById("composer");
 const promptEl = document.getElementById("prompt");
 const sendBtn = document.getElementById("send");
 const newChatBtn = document.getElementById("new-chat");
+const modeBadge = document.getElementById("mode-badge");
+const modeToast = document.getElementById("mode-toast");
 
-const history = [];
-let busy = false;
-let currentMode = "discussion";
-const MODE_INFO = {
-  discussion: "Mode Discussion activé. Tu peux parler librement.",
-  video: "Mode Vidéo activé. Écris ton sujet, ZEUS préparera le scénario et les scènes.",
-  securite: "Mode Sécurité activé (audit / défensif). Décris la cible autorisée.",
-  labo: "Mode Laboratoire (rouge) activé. Réservé aux tests sur tes appareils autorisés."
+const MODES = {
+  discussion: { label: "Discussion", toast: "⚡ Mode Discussion", welcome: "Bonjour, je suis ZEUS. Pose-moi une question ou parlons librement." },
+  video:      { label: "Vidéo",      toast: "🎬 Mode Vidéo",      welcome: "Mode Vidéo prêt. Donne-moi un sujet de documentaire à créer." },
+  securite:   { label: "Sécurité",   toast: "🛡️ Mode Sécurité",   welcome: "Mode Sécurité (audit / défensif). Décris ta cible autorisée." },
+  labo:       { label: "Laboratoire",toast: "🔴 Mode Laboratoire",welcome: "Mode Laboratoire activé. Réservé aux tests sur tes appareils autorisés." }
 };
-function setMode(mode) {
-  currentMode = mode;
-  document.body.dataset.mode = mode;
-  document.querySelectorAll(".mode-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.mode === mode);
-  });
-}
+
+const panes = {
+  discussion: { html: "", history: [] },
+  video:      { html: "", history: [] },
+  securite:   { html: "", history: [] },
+  labo:       { html: "", history: [] }
+};
+
+let currentMode = "discussion";
+let busy = false;
+let toastTimer = null;
 
 function md(text) {
   if (window.marked) {
     marked.setOptions({ breaks: true, gfm: true });
     return marked.parse(text || "");
   }
-  return (text || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\n/g, "<br>");
+  return (text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
 }
 
-function scrollDown() {
-  chatEl.scrollTop = chatEl.scrollHeight;
-}
+function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
 
 function addUserBubble(text) {
   const div = document.createElement("div");
@@ -43,7 +40,6 @@ function addUserBubble(text) {
   div.textContent = text;
   chatEl.appendChild(div);
   scrollDown();
-  return div;
 }
 
 function addZeusMessage(text) {
@@ -52,7 +48,6 @@ function addZeusMessage(text) {
   div.innerHTML = md(text);
   chatEl.appendChild(div);
   scrollDown();
-  return div;
 }
 
 function addTyping() {
@@ -67,7 +62,6 @@ function addTyping() {
 function addScenes(scenes, topic) {
   const wrap = document.createElement("div");
   wrap.className = "scenes";
-
   scenes.forEach((s) => {
     const card = document.createElement("div");
     card.className = "scene-card";
@@ -89,13 +83,8 @@ function addScenes(scenes, topic) {
         const vid = document.createElement("video");
         vid.className = "scene-media";
         vid.src = s.media.url;
-        vid.controls = true;
-        vid.muted = true;
-        vid.playsInline = true;
-        vid.preload = "metadata";
-        vid.addEventListener("click", () => {
-          if (vid.requestFullscreen) vid.requestFullscreen();
-        });
+        vid.controls = true; vid.muted = true; vid.playsInline = true; vid.preload = "metadata";
+        vid.addEventListener("click", () => { if (vid.requestFullscreen) vid.requestFullscreen(); });
         card.appendChild(vid);
       } else {
         const img = document.createElement("img");
@@ -103,9 +92,7 @@ function addScenes(scenes, topic) {
         img.src = s.media.url;
         img.alt = s.visual_query || "média";
         img.loading = "lazy";
-        img.addEventListener("click", () => {
-          if (img.requestFullscreen) img.requestFullscreen();
-        });
+        img.addEventListener("click", () => { if (img.requestFullscreen) img.requestFullscreen(); });
         card.appendChild(img);
       }
     }
@@ -119,8 +106,7 @@ function addScenes(scenes, topic) {
       const audio = document.createElement("audio");
       audio.className = "scene-audio";
       audio.src = s.audio.audio_url;
-      audio.controls = true;
-      audio.preload = "metadata";
+      audio.controls = true; audio.preload = "metadata";
       card.appendChild(audio);
     }
 
@@ -130,7 +116,6 @@ function addScenes(scenes, topic) {
       srcEl.textContent = "Source média : " + s.media.source;
       card.appendChild(srcEl);
     }
-
     wrap.appendChild(card);
   });
 
@@ -154,19 +139,9 @@ function addScenes(scenes, topic) {
       });
       const raw = await res.text();
       let data;
-      try {
-        data = JSON.parse(raw);
-      } catch {
-        throw new Error("Réponse serveur invalide (mémoire ou redéploiement). Réessaie.");
-      }
+      try { data = JSON.parse(raw); } catch { throw new Error("Réponse serveur invalide. Réessaie."); }
       if (!res.ok) {
-        const msg = typeof data.detail === "string"
-          ? data.detail
-          : (data.detail && data.detail.message) || "Erreur montage";
-        if (data.detail && data.detail.qc && data.detail.qc.issues && data.detail.qc.issues.length) {
-          const list = data.detail.qc.issues.map((i) => `scène ${i.scene}: ${i.type}`).join(" ; ");
-          throw new Error(msg + " — " + list);
-        }
+        const msg = typeof data.detail === "string" ? data.detail : (data.detail && data.detail.message) || "Erreur montage";
         throw new Error(msg);
       }
       const url = data.video.video_url;
@@ -175,8 +150,7 @@ function addScenes(scenes, topic) {
           <div class="scene-title">✅ Vidéo finale prête (${data.video.duration} s)</div>
           <video class="final-video" src="${url}" controls playsinline></video>
           <a class="download-link" href="${url}" download>Télécharger le MP4</a>
-        </div>
-      `;
+        </div>`;
       renderBtn.textContent = "✅ Vidéo générée";
       scrollDown();
     } catch (err) {
@@ -193,11 +167,77 @@ function addScenes(scenes, topic) {
   scrollDown();
 }
 
+function showToast(text) {
+  modeToast.textContent = text;
+  modeToast.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => modeToast.classList.remove("show"), 1600);
+}
+
+function initModePane(mode) {
+  chatEl.innerHTML = "";
+  const cfg = MODES[mode];
+  const welcome = document.createElement("div");
+  welcome.className = "msg zeus";
+  welcome.innerHTML = md(cfg.welcome);
+  chatEl.appendChild(welcome);
+}
+
+function switchMode(newMode) {
+  if (newMode === currentMode) return;
+  if (busy) return;
+
+  // Sauvegarde l'espace actuel
+  panes[currentMode].html = chatEl.innerHTML;
+  panes[currentMode].history = history.slice();
+
+  modeBadge.classList.add("pulse");
+  chatEl.classList.add("switching-out");
+
+  setTimeout(() => {
+    currentMode = newMode;
+    document.body.dataset.mode = newMode;
+    modeBadge.textContent = MODES[newMode].label;
+    modeBadge.classList.remove("pulse");
+
+    document.querySelectorAll(".mode-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === newMode);
+    });
+
+    // Restaure l'espace du mode cible
+    if (panes[newMode].html) {
+      chatEl.innerHTML = panes[newMode].html;
+      history.length = 0;
+      panes[newMode].history.forEach((h) => history.push(h));
+    } else {
+      initModePane(newMode);
+      history.length = 0;
+    }
+
+    chatEl.classList.remove("switching-out");
+    chatEl.classList.add("switching-in");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        chatEl.classList.remove("switching-in");
+        scrollDown();
+      });
+    });
+
+    showToast(MODES[newMode].toast);
+    promptEl.placeholder =
+      newMode === "video" ? "Sujet du documentaire..." :
+      newMode === "securite" ? "Cible autorisée à auditer..." :
+      newMode === "labo" ? "Test sur appareil autorisé..." :
+      "Message ZEUS...";
+  }, 160);
+}
+
+let history = panes[currentMode].history;
+
 function autoGrow() {
   promptEl.style.height = "auto";
   promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
 }
-
 promptEl.addEventListener("input", autoGrow);
 
 formEl.addEventListener("submit", async (e) => {
@@ -208,7 +248,11 @@ formEl.addEventListener("submit", async (e) => {
 
   busy = true;
   sendBtn.disabled = true;
-  const outgoing = (currentMode === "video" && !prompt.startsWith("/video")) ? "/video " + prompt : prompt;
+
+  const outgoing = (currentMode === "video" && !prompt.toLowerCase().startsWith("/video"))
+    ? "/video " + prompt
+    : prompt;
+
   addUserBubble(prompt);
   promptEl.value = "";
   autoGrow();
@@ -226,10 +270,11 @@ formEl.addEventListener("submit", async (e) => {
     if (!res.ok) throw new Error(data.detail || "Erreur serveur");
     addZeusMessage(data.text || "");
     if (data.scenes && data.scenes.length) {
-      addScenes(data.scenes, prompt);
+      addScenes(data.scenes, outgoing.replace(/^\/video\s+/i, ""));
     }
     history.push({ role: "user", content: prompt });
     history.push({ role: "assistant", content: data.text || "" });
+    panes[currentMode].history = history.slice();
   } catch (err) {
     typing.remove();
     addZeusMessage("Erreur : " + err.message);
@@ -248,25 +293,24 @@ promptEl.addEventListener("keydown", (e) => {
 });
 
 document.querySelectorAll(".mode-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    setMode(btn.dataset.mode);
-    addZeusMessage(MODE_INFO[btn.dataset.mode] || ("Mode " + btn.dataset.mode));
-  });
+  btn.addEventListener("click", () => switchMode(btn.dataset.mode));
 });
 
 newChatBtn.addEventListener("click", () => {
-  chatEl.innerHTML = "";
+  panes[currentMode].html = "";
+  panes[currentMode].history = [];
   history.length = 0;
-  addZeusMessage("Nouvelle conversation. Pose-moi une question ou donne-moi un sujet de documentaire.");
+  initModePane(currentMode);
+  showToast("Nouvelle conversation");
 });
 
-addZeusMessage("Bonjour, je suis ZEUS. Pose-moi une question ou donne-moi un sujet de documentaire à créer.");
+document.body.dataset.mode = currentMode;
+modeBadge.textContent = MODES[currentMode].label;
+initModePane(currentMode);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then((regs) => {
-    regs.forEach((r) => r.update());
-  });
+  navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update()));
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=12").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=13").catch(() => {});
   });
 }
