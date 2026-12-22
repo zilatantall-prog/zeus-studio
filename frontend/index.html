@@ -4,19 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json?v=11">
+  <link rel="manifest" href="/manifest.json?v=12">
   <meta name="theme-color" content="#0d0d0d">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/styles.css?v=11">
+  <link rel="stylesheet" href="/styles.css?v=12">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
-<body>
+<body data-mode="discussion">
   <header class="topbar">
     <div class="brand">⚡ ZEUS STUDIO</div>
     <button id="new-chat" class="new-chat" type="button">Nouveau</button>
   </header>
 
   <main id="chat" class="chat"></main>
+
+  <nav id="mode-bar" class="mode-bar">
+    <button type="button" class="mode-btn active" data-mode="discussion">Discussion</button>
+    <button type="button" class="mode-btn" data-mode="video">Vidéo</button>
+    <button type="button" class="mode-btn" data-mode="securite">Sécurité</button>
+    <button type="button" class="mode-btn" data-mode="labo">Laboratoire</button>
+  </nav>
 
   <form id="composer" class="composer">
     <div class="composer-inner">
@@ -25,6 +32,6 @@
     </div>
   </form>
 
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=12"></script>
 </body>
 </html>

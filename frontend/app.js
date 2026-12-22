@@ -6,6 +6,20 @@ const newChatBtn = document.getElementById("new-chat");
 
 const history = [];
 let busy = false;
+let currentMode = "discussion";
+const MODE_INFO = {
+  discussion: "Mode Discussion activé. Tu peux parler librement.",
+  video: "Mode Vidéo activé. Écris ton sujet, ZEUS préparera le scénario et les scènes.",
+  securite: "Mode Sécurité activé (audit / défensif). Décris la cible autorisée.",
+  labo: "Mode Laboratoire (rouge) activé. Réservé aux tests sur tes appareils autorisés."
+};
+function setMode(mode) {
+  currentMode = mode;
+  document.body.dataset.mode = mode;
+  document.querySelectorAll(".mode-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+}
 
 function md(text) {
   if (window.marked) {
@@ -194,6 +208,7 @@ formEl.addEventListener("submit", async (e) => {
 
   busy = true;
   sendBtn.disabled = true;
+  const outgoing = (currentMode === "video" && !prompt.startsWith("/video")) ? "/video " + prompt : prompt;
   addUserBubble(prompt);
   promptEl.value = "";
   autoGrow();
@@ -204,7 +219,7 @@ formEl.addEventListener("submit", async (e) => {
     const res = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, history }),
+      body: JSON.stringify({ prompt: outgoing, history }),
     });
     const data = await res.json();
     typing.remove();
@@ -232,6 +247,13 @@ promptEl.addEventListener("keydown", (e) => {
   }
 });
 
+document.querySelectorAll(".mode-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setMode(btn.dataset.mode);
+    addZeusMessage(MODE_INFO[btn.dataset.mode] || ("Mode " + btn.dataset.mode));
+  });
+});
+
 newChatBtn.addEventListener("click", () => {
   chatEl.innerHTML = "";
   history.length = 0;
@@ -245,6 +267,6 @@ if ("serviceWorker" in navigator) {
     regs.forEach((r) => r.update());
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=11").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=12").catch(() => {});
   });
 }

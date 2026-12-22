@@ -243,3 +243,17 @@ body {
   cursor: pointer;
 }
 .send-btn:disabled { opacity: 0.4; cursor: wait; }
+
+.mode-bar { flex-shrink:0; display:flex; gap:6px; padding:8px 10px; background:var(--bg); border-top:1px solid var(--border); overflow-x:auto; }
+.mode-btn { flex:1; min-width:78px; border:1px solid var(--border); background:var(--bg-soft); color:var(--muted); border-radius:999px; padding:7px 8px; font-size:0.78rem; cursor:pointer; white-space:nowrap; }
+.mode-btn.active { color:#fff; font-weight:700; border-color:transparent; }
+body[data-mode="discussion"] .mode-btn.active { background:#4b5563; }
+body[data-mode="video"] .mode-btn.active { background:#22c55e; }
+body[data-mode="securite"] .mode-btn.active { background:#3b82f6; }
+body[data-mode="labo"] .mode-btn.active { background:#ef4444; }
+body[data-mode="video"] { --accent:#22c55e; }
+body[data-mode="securite"] { --accent:#3b82f6; }
+body[data-mode="labo"] { --accent:#ef4444; }
+body[data-mode="video"] .send-btn { background:#22c55e; }
+body[data-mode="securite"] .send-btn { background:#3b82f6; }
+body[data-mode="labo"] .send-btn { background:#ef4444; }
