@@ -67,19 +67,49 @@ PERSONAL_OR_CHAT = (
 )
 
 
-def looks_like_video_topic(prompt: str) -> bool:
-    p = (prompt or "").strip().lower()
-    if p.startswith("/video"):
-        return True
-    explicit = (
-        "génère une vidéo", "genere une video",
-        "crée une vidéo", "cree une video",
-        "fais une vidéo", "fais une video",
-        "créer une vidéo", "creer une video",
-        "documentaire sur", "scénario vidéo", "scenario video",
-        "assemble la vidéo", "assemble la video",
+def _strip_accents(txt: str) -> str:
+    return (
+        txt.replace("é", "e").replace("è", "e").replace("ê", "e")
+           .replace("à", "a").replace("â", "a")
+           .replace("ù", "u").replace("û", "u")
+           .replace("ô", "o").replace("î", "i").replace("ç", "c")
     )
-    return any(k in p for k in explicit)
+
+def looks_like_video_topic(prompt: str) -> bool:
+    raw = (prompt or "").strip().lower()
+    if raw.startswith("/video") or raw.startswith("/documentaire") or raw.startswith("/scene"):
+        return True
+
+    p = _strip_accents(raw)
+
+    personal = (
+        "ma copine", "mon copain", "ma femme", "mon mari", "trompe",
+        "rupture", "je l'aime", "je souffre", "je suis triste", "j'ai mal",
+        "mon coeur", "amour", "elle m'a", "il m'a", "jaloux", "jalouse",
+    )
+    if any(k in p for k in personal):
+        return False
+
+    video_words = ("video", "documentaire", "scenario", "montage", "film")
+    if not any(v in p for v in video_words):
+        return False
+
+    action_words = (
+        "cree", "creer", "genere", "generer", "fais", "faire",
+        "realise", "realiser", "fabrique", "fabriquer", "assemble", "assembler",
+        "je veux", "donne moi", "prepare", "preparer",
+    )
+    if any(a in p for a in action_words):
+        return True
+
+    return False
+
+
+def clean_topic(prompt: str) -> str:
+    t = (prompt or "").strip()
+    t = re.sub(r"^/video\s+", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"(?i)^(cr[ée]+e?|g[ée]n[èe]re?|fais|faire|r[ée]alise|fabrique)\s*(moi\s*)?(une\s+|un\s+)?(vid[ée]o|documentaire|sc[ée]nario|film)\s*(sur\s+|de\s+|concernant\s+)?", "", t).strip()
+    return t or prompt
 
 
 def enrich_scenes(scenes, topic):
@@ -116,9 +146,7 @@ def api_tts(req: TTSRequest):
 def api_ask(req: PromptRequest):
     try:
         if looks_like_video_topic(req.prompt):
-            topic = req.prompt.strip()
-            if topic.lower().startswith("/video"):
-                topic = topic[6:].strip() or topic
+            topic = clean_topic(req.prompt)
             scenes = generate_scenario(topic, 4)
             scenes, profile = enrich_scenes(scenes, topic)
             qc = run_qc(scenes, profile)
