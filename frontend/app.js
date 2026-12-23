@@ -169,8 +169,13 @@ function addUserBubble(text) {
 }
 function addZeusMessage(text) {
   const div = document.createElement("div");
-  div.className = "msg zeus"; div.innerHTML = md(text);
-  chatEl.appendChild(div); scrollDown();
+  div.className = "msg zeus";
+  const content = document.createElement("div");
+  content.innerHTML = md(text);
+  div.appendChild(content);
+  chatEl.appendChild(div);
+  scrollDown();
+  if (window.zeusAttachTts) window.zeusAttachTts(div, text);
 }
 function addTyping() {
   const div = document.createElement("div");
