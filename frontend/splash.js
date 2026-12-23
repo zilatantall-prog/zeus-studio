@@ -128,11 +128,14 @@
 
   let i = 0;
   function type() {
-    if (i > FULL.length) return;
+    if (i > FULL.length) {
+      setTimeout(dismiss, 3500);
+      return;
+    }
     textEl.textContent = FULL.slice(0, i);
     const ch = FULL[i] || "";
     i++;
-    setTimeout(type, ch === "\n" ? 120 : 18);
+    setTimeout(type, ch === "\n" ? 110 : 14);
   }
   setTimeout(type, 400);
   setTimeout(startVoice, 900);
@@ -147,6 +150,5 @@
       splash.classList.remove("fade-out");
     }, 600);
   }
-  setTimeout(dismiss, 7200);
   splash.addEventListener("click", dismiss);
 })();
