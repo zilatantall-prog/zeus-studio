@@ -153,9 +153,11 @@ function addUserPhotoBubble(text, imgData) {
     im.src = `data:${imgData.mime || "image/jpeg"};base64,${imgData.base64}`;
     div.appendChild(im);
   }
-  const span = document.createElement("div");
-  span.textContent = text;
-  div.appendChild(span);
+  if (text && text.trim()) {
+    const span = document.createElement("div");
+    span.textContent = text;
+    div.appendChild(span);
+  }
   chatEl.appendChild(div);
   scrollDown();
 }
@@ -349,7 +351,7 @@ function initApp() {
     e.preventDefault();
     if (busy) return;
     const prompt = promptEl.value.trim();
-    if (!prompt) return;
+    if (!prompt && !pendingImage) return;
     busy = true;
     sendBtn.disabled = true;
 
@@ -367,7 +369,7 @@ function initApp() {
       const currentImg = pendingImage;
       if (pendingImage) {
         endpoint = "/api/vision";
-        bodyObj = { prompt: prompt, image_base64: pendingImage.base64, mime: pendingImage.mime };
+        bodyObj = { prompt: prompt || "Décris cette image en français, avec précision et concision.", image_base64: pendingImage.base64, mime: pendingImage.mime };
         pendingImage = null;
         photoPreview.classList.add("hidden");
         photoPreviewImg.src = "";
@@ -402,7 +404,7 @@ function initApp() {
       if (data.scenes && data.scenes.length) {
         addScenes(data.scenes, outgoing.replace(/^\/video\s+/i, ""));
       }
-      history.push({ role: "user", content: prompt });
+      history.push({ role: "user", content: prompt || (_imgToShow ? "Décris cette image." : "") });
       history.push({ role: "assistant", content: data.text || "" });
       panes[currentMode].history = history.slice();
     } catch (err) {

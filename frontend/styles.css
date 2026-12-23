@@ -328,3 +328,12 @@ body[data-mode="labo"] .composer-inner     { border-color: rgba(239,68,68,0.5); 
   0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
   50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
 }
+
+#send {
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 4px 18px var(--glow);
+  transition: transform .15s ease, box-shadow .25s ease, filter .2s ease;
+}
+#send:active { transform: scale(0.88) rotate(-10deg); }
+#send:disabled { filter: grayscale(0.6); }
