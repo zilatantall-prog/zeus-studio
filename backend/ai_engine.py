@@ -138,3 +138,39 @@ def ask_ai_with_system(system_prompt, prompt, retries=3):
                 time.sleep(2)
             else:
                 raise SystemExit(f"Erreur SSL après {retries} tentatives : {e}")
+
+
+def ask_vision(prompt, image_b64, mime="image/jpeg", retries=3):
+    model = os.environ.get("VISION_MODEL", "google/gemini-2.5-flash")
+    key = os.environ["OPENROUTER_API_KEY"]
+    messages = [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": (prompt or "Décris cette image en français, avec précision et concision.")},
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{image_b64}"}},
+        ],
+    }]
+    body = {"models": [model], "messages": messages}
+    for attempt in range(1, retries + 1):
+        try:
+            request = urllib.request.Request(
+                "https://openrouter.ai/api/v1/chat/completions",
+                data=json.dumps(body).encode(),
+                headers={
+                    "Authorization": f"Bearer {key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=180, context=_ssl_context()) as r:
+                data = json.load(r)
+            if "choices" not in data:
+                raise SystemExit(f"Réponse vision inattendue : {data}")
+            return data["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"Erreur vision {e.code} : {e.read().decode()}")
+        except ssl.SSLError as e:
+            if attempt < retries:
+                time.sleep(2)
+            else:
+                raise SystemExit(f"Erreur SSL vision après {retries} tentatives : {e}")

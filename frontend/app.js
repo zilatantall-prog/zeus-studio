@@ -144,6 +144,22 @@ function md(text) {
 }
 function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
 
+function addUserPhotoBubble(text, imgData) {
+  const div = document.createElement("div");
+  div.className = "msg user";
+  if (imgData && imgData.base64) {
+    const im = document.createElement("img");
+    im.className = "user-photo";
+    im.src = `data:${imgData.mime || "image/jpeg"};base64,${imgData.base64}`;
+    div.appendChild(im);
+  }
+  const span = document.createElement("div");
+  span.textContent = text;
+  div.appendChild(span);
+  chatEl.appendChild(div);
+  scrollDown();
+}
+
 function addUserBubble(text) {
   const div = document.createElement("div");
   div.className = "msg user"; div.textContent = text;
@@ -340,13 +356,15 @@ function initApp() {
     const outgoing = (currentMode === "video" && !prompt.toLowerCase().startsWith("/video"))
       ? "/video " + prompt : prompt;
 
-    addUserBubble(prompt);
+    const _imgToShow = pendingImage;
+    if (_imgToShow) addUserPhotoBubble(prompt, _imgToShow); else addUserBubble(prompt);
     promptEl.value = "";
     autoGrow();
     const typing = addTyping();
 
     try {
       let endpoint, bodyObj;
+      const currentImg = pendingImage;
       if (pendingImage) {
         endpoint = "/api/vision";
         bodyObj = { prompt: prompt, image_base64: pendingImage.base64, mime: pendingImage.mime };

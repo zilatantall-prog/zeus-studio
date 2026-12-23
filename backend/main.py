@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from backend.ai_engine import ask_ai, generate_scenario
+from backend.ai_engine import ask_ai, generate_scenario, ask_vision
 from backend.auth_engine import (
     generate_codes_batch, is_admin, list_codes,
     reset_device, revoke_code, verify_code_request,
@@ -44,6 +44,11 @@ class ScenarioRequest(BaseModel):
 class VideoRequest(BaseModel):
     topic: str
     num_scenes: int = 3
+
+class VisionRequest(BaseModel):
+    prompt: str = ""
+    image_base64: str
+    mime: str = "image/jpeg"
 
 class TTSRequest(BaseModel):
     text: str
@@ -165,6 +170,14 @@ def api_tts(req: TTSRequest):
         return generate_voice(req.text, req.voice)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur TTS : {e}")
+
+@app.post("/api/vision")
+def api_vision(req: VisionRequest):
+    try:
+        text = ask_vision(req.prompt, req.image_base64, req.mime)
+        return {"text": text}
+    except (SystemExit, Exception) as e:
+        raise HTTPException(status_code=500, detail=f"Erreur vision : {e}")
 
 @app.post("/api/ask")
 def api_ask(req: PromptRequest, request: Request):
