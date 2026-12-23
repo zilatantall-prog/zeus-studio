@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json?v=16">
+  <link rel="manifest" href="/manifest.json?v=17">
   <meta name="theme-color" content="#0d0d0d">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/styles.css?v=16">
+  <link rel="stylesheet" href="/styles.css?v=17">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body data-mode="discussion">
@@ -41,9 +41,12 @@
     <button type="button" class="mode-btn" data-mode="labo">Laboratoire</button>
   </nav>
 
+  <input type="file" id="photo-input" accept="image/*" style="display:none">
+  <div id="photo-preview" class="photo-preview hidden"><img id="photo-preview-img"><button type="button" id="photo-remove">✕</button></div>
   <form id="composer" class="composer">
     <div class="composer-inner">
       <textarea id="prompt" rows="1" placeholder="Message ZEUS..."></textarea>
+      <button type="button" id="btn-photo" class="send-btn" aria-label="Ajouter une photo" style="background:#3b82f6">📷</button>
       <button type="submit" id="send" class="send-btn" aria-label="Envoyer">↑</button>
     </div>
   </form>
@@ -58,6 +61,6 @@
       <div id="report-detail" class="report-detail"></div>
     </div>
   </div>
-  <script src="/app.js?v=16"></script>
+  <script src="/app.js?v=17"></script>
 </body>
 </html>

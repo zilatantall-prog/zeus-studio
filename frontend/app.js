@@ -98,6 +98,45 @@ let busy = false;
 let toastTimer = null;
 let started = false;
 let history = [];
+let pendingImage = null;
+const photoBtn = document.getElementById("btn-photo");
+const photoInput = document.getElementById("photo-input");
+const photoPreview = document.getElementById("photo-preview");
+const photoPreviewImg = document.getElementById("photo-preview-img");
+const photoRemove = document.getElementById("photo-remove");
+
+function attachPhoto(file) {
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const maxSide = 1024;
+    let w = img.width, h = img.height;
+    if (w > maxSide || h > maxSide) {
+      if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+      else { w = Math.round(w * maxSide / h); h = maxSide; }
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    const b64 = dataUrl.split(",")[1];
+    pendingImage = { base64: b64, mime: "image/jpeg" };
+    photoPreviewImg.src = dataUrl;
+    photoPreview.classList.remove("hidden");
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+if (photoBtn) photoBtn.addEventListener("click", () => photoInput.click());
+if (photoInput) photoInput.addEventListener("change", (e) => {
+  if (e.target.files && e.target.files[0]) attachPhoto(e.target.files[0]);
+  photoInput.value = "";
+});
+if (photoRemove) photoRemove.addEventListener("click", () => {
+  pendingImage = null;
+  photoPreview.classList.add("hidden");
+  photoPreviewImg.src = "";
+});
 
 function md(text) {
   if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); return marked.parse(text || ""); }
@@ -307,12 +346,22 @@ function initApp() {
     const typing = addTyping();
 
     try {
-      const endpoint = currentMode === "securite" ? "/api/security/audit" :
-                       currentMode === "labo" ? "/api/labo/task" : "/api/ask";
+      let endpoint, bodyObj;
+      if (pendingImage) {
+        endpoint = "/api/vision";
+        bodyObj = { prompt: prompt, image_base64: pendingImage.base64, mime: pendingImage.mime };
+        pendingImage = null;
+        photoPreview.classList.add("hidden");
+        photoPreviewImg.src = "";
+      } else {
+        endpoint = currentMode === "securite" ? "/api/security/audit" :
+                   currentMode === "labo" ? "/api/labo/task" : "/api/ask";
+        bodyObj = { prompt: outgoing, history };
+      }
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ prompt: outgoing, history }),
+        body: JSON.stringify(bodyObj),
       });
       if (res.status === 401) { typing.remove(); clearCode(); showLogin("Session expirée."); return; }
       const data = await res.json();
