@@ -531,3 +531,46 @@ async function showReport(id) {
 if (btnReports) btnReports.addEventListener("click", openReports);
 if (reportsClose) reportsClose.addEventListener("click", () => reportsOverlay.classList.add("hidden"));
 if (reportsOverlay) reportsOverlay.addEventListener("click", (e) => { if (e.target === reportsOverlay) reportsOverlay.classList.add("hidden"); });
+
+
+// ---------- Dictée vocale (Web Speech API) ----------
+(function initMicButton() {
+  const micBtn = document.getElementById("btn-mic");
+  if (!micBtn) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { micBtn.style.display = "none"; return; }
+  let recognition = null;
+  let active = false;
+
+  function stop() {
+    active = false;
+    micBtn.classList.remove("mic-active");
+    try { if (recognition) recognition.stop(); } catch (e) {}
+  }
+
+  function start() {
+    if (!recognition) {
+      recognition = new SR();
+      recognition.lang = "fr-FR";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onresult = (e) => {
+        let txt = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          txt += e.results[i][0].transcript;
+        }
+        promptEl.value = txt;
+        promptEl.dispatchEvent(new Event("input"));
+      };
+      recognition.onerror = () => { stop(); };
+      recognition.onend = () => { stop(); };
+    }
+    try {
+      recognition.start();
+      active = true;
+      micBtn.classList.add("mic-active");
+    } catch (e) { stop(); }
+  }
+
+  micBtn.addEventListener("click", () => { if (active) stop(); else start(); });
+})();
