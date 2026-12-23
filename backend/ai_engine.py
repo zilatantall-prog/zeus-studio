@@ -141,7 +141,7 @@ def ask_ai_with_system(system_prompt, prompt, retries=3):
 
 
 def ask_vision(prompt, image_b64, mime="image/jpeg", retries=3):
-    model = os.environ.get("VISION_MODEL", "google/gemini-2.5-flash")
+    model = os.environ.get("VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free")
     key = os.environ["OPENROUTER_API_KEY"]
     messages = [{
         "role": "user",
@@ -150,7 +150,10 @@ def ask_vision(prompt, image_b64, mime="image/jpeg", retries=3):
             {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{image_b64}"}},
         ],
     }]
-    body = {"models": [model], "messages": messages}
+    vision_models = [model]
+    if "qwen/qwen3-vl-30b-a3b-instruct" not in vision_models:
+        vision_models.append("qwen/qwen3-vl-30b-a3b-instruct")
+    body = {"models": vision_models, "messages": messages}
     for attempt in range(1, retries + 1):
         try:
             request = urllib.request.Request(
