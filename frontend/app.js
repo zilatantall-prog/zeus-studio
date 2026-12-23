@@ -576,3 +576,71 @@ if (reportsOverlay) reportsOverlay.addEventListener("click", (e) => { if (e.targ
 
   micBtn.addEventListener("click", () => { if (active) stop(); else start(); });
 })();
+
+
+// ---------- TTS paramètres (lecture à voix haute) ----------
+(function zeusTts() {
+  const LS_AUTO = "zeus_tts_auto", LS_VOICE = "zeus_tts_voice", LS_SPEED = "zeus_tts_speed";
+  let auto = localStorage.getItem(LS_AUTO) !== "0";
+  let voice = localStorage.getItem(LS_VOICE) || "M";
+  let speed = localStorage.getItem(LS_SPEED) || "normal";
+  let currentBtn = null;
+
+  const indicator = document.createElement("div");
+  indicator.className = "tts-indicator";
+  indicator.innerHTML = '<span class="dot"></span>Lecture en cours';
+  document.body.appendChild(indicator);
+
+  function refresh() {
+    const a=document.getElementById("set-tts-auto"), m=document.getElementById("set-voice-m"), f=document.getElementById("set-voice-f");
+    const sl=document.getElementById("set-speed-slow"), sn=document.getElementById("set-speed-normal"), sf=document.getElementById("set-speed-fast");
+    if (a){a.textContent=auto?"Activée":"Coupée"; a.classList.toggle("on",auto);}
+    if (m) m.classList.toggle("active", voice==="M");
+    if (f) f.classList.toggle("active", voice==="F");
+    if (sl) sl.classList.toggle("active", speed==="slow");
+    if (sn) sn.classList.toggle("active", speed==="normal");
+    if (sf) sf.classList.toggle("active", speed==="fast");
+  }
+
+  function speak(text, btn) {
+    if (!("speechSynthesis" in window)) return;
+    const clean=(text||"").replace(/[*#`_>]/g,"").trim();
+    if (!clean) return;
+    speechSynthesis.cancel();
+    if (currentBtn) currentBtn.classList.remove("tts-playing");
+    currentBtn = btn||null;
+    if (currentBtn) currentBtn.classList.add("tts-playing");
+    indicator.classList.add("visible");
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang="fr-FR"; u.rate = speed==="slow"?0.85:speed==="fast"?1.25:1.05;
+    u.pitch = voice==="M"?0.7:1.15;
+    const voices=speechSynthesis.getVoices();
+    const fr=voices.find(v=>/^fr/i.test(v.lang)&&(voice==="M"?/thomas|rémy|remy|henri|male|homme/i.test(v.name):/denise|amélie|amelie|female|femme|claire/i.test(v.name)))||voices.find(v=>/^fr/i.test(v.lang));
+    if (fr) u.voice=fr;
+    u.onend=u.onerror=()=>{indicator.classList.remove("visible"); if(currentBtn){currentBtn.classList.remove("tts-playing"); currentBtn=null;}};
+    speechSynthesis.speak(u);
+  }
+
+  window.zeusAttachTts = function(div, text) {
+    const btn = document.createElement("button");
+    btn.type="button"; btn.className="speak-btn"; btn.textContent="🔊 Lire";
+    btn.addEventListener("click", () => speak(text, btn));
+    div.appendChild(btn);
+    if (auto && text && !text.toLowerCase().startsWith("erreur")) speak(text, btn);
+  };
+  window.zeusSpeak = speak;
+
+  const modal=document.getElementById("settings-modal"), bset=document.getElementById("btn-settings"), bclose=document.getElementById("settings-close");
+  if (bset&&modal) bset.addEventListener("click", () => {modal.classList.remove("hidden"); refresh();});
+  if (bclose) bclose.addEventListener("click", () => modal.classList.add("hidden"));
+  if (modal) modal.addEventListener("click", (e)=>{ if(e.target===modal) modal.classList.add("hidden"); });
+  const a=document.getElementById("set-tts-auto"), m=document.getElementById("set-voice-m"), f=document.getElementById("set-voice-f");
+  const sl=document.getElementById("set-speed-slow"), sn=document.getElementById("set-speed-normal"), sf=document.getElementById("set-speed-fast");
+  if (a) a.addEventListener("click",()=>{auto=!auto;localStorage.setItem(LS_AUTO,auto?"1":"0");refresh();});
+  if (m) m.addEventListener("click",()=>{voice="M";localStorage.setItem(LS_VOICE,"M");refresh();});
+  if (f) f.addEventListener("click",()=>{voice="F";localStorage.setItem(LS_VOICE,"F");refresh();});
+  if (sl) sl.addEventListener("click",()=>{speed="slow";localStorage.setItem(LS_SPEED,"slow");refresh();});
+  if (sn) sn.addEventListener("click",()=>{speed="normal";localStorage.setItem(LS_SPEED,"normal");refresh();});
+  if (sf) sf.addEventListener("click",()=>{speed="fast";localStorage.setItem(LS_SPEED,"fast");refresh();});
+  refresh();
+})();
