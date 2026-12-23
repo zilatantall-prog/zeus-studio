@@ -35,7 +35,7 @@
   const bolts = [];
   let flash = 0;
   let lastSpawn = 0;
-  let spawnInterval = 300;
+  let spawnInterval = 280;
 
   function spawn() {
     const w = canvas.width, h = canvas.height;
@@ -77,23 +77,36 @@
     if (now - lastSpawn > spawnInterval) {
       spawn();
       lastSpawn = now;
-      spawnInterval = 250 + Math.random() * 700;
+      spawnInterval = 230 + Math.random() * 650;
     }
     requestAnimationFrame(draw);
   }
   spawn();
   requestAnimationFrame(draw);
 
-  const WARNING = "Ceci est une application professionnelle.\nElle n'est pas destinée aux enfants.";
-  const FULL = "⚡ ZEUS STUDIO ⚡\n\n" + WARNING;
+  const HEADER = "⚡ ZEUS STUDIO ⚡\n\n";
+  const WARNING_TEXT =
+    "⚠️  AVERTISSEMENT\n\n" +
+    "Outil professionnel réservé aux adultes avertis.\n" +
+    "INTERDIT AUX ENFANTS.\n\n" +
+    "Ce système utilise une intelligence artificielle non filtrée\n" +
+    "et donne accès à des outils de cybersécurité\n" +
+    "ainsi qu'à des contenus potentiellement sensibles.\n\n" +
+    "En continuant, vous confirmez être majeur(e)\n" +
+    "et utiliser ZEUS sous votre entière responsabilité.";
+  const FULL = HEADER + WARNING_TEXT;
+
+  const VOICE_TEXT =
+    "Attention. Outil professionnel interdit aux enfants. " +
+    "En continuant, vous confirmez être majeur et responsable.";
 
   function speak() {
     if (!("speechSynthesis" in window)) return;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(WARNING.replace(/\n/g, " "));
+      const u = new SpeechSynthesisUtterance(VOICE_TEXT);
       u.lang = "fr-FR";
-      u.rate = 0.85;
+      u.rate = 1.0;
       u.pitch = 0.5;
       u.volume = 1;
       const voices = speechSynthesis.getVoices();
@@ -119,7 +132,7 @@
     textEl.textContent = FULL.slice(0, i);
     const ch = FULL[i] || "";
     i++;
-    setTimeout(type, ch === "\n" ? 180 : 35);
+    setTimeout(type, ch === "\n" ? 120 : 18);
   }
   setTimeout(type, 400);
   setTimeout(startVoice, 900);
@@ -134,6 +147,6 @@
       splash.classList.remove("fade-out");
     }, 600);
   }
-  setTimeout(dismiss, 5200);
+  setTimeout(dismiss, 7200);
   splash.addEventListener("click", dismiss);
 })();
