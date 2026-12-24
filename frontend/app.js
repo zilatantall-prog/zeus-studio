@@ -215,7 +215,7 @@ function initApp() {
   newChatBtn.addEventListener("click", () => { panes[currentMode].html = ""; panes[currentMode].history = []; history.length = 0; initModePane(currentMode); showToast("Nouvelle conversation"); });
   if (btnSettings && settingsModal) { btnSettings.addEventListener("click", () => { settingsModal.classList.remove("hidden"); }); settingsClose.addEventListener("click", () => settingsModal.classList.add("hidden")); settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.add("hidden"); }); }
   document.body.dataset.mode = currentMode; initModePane(currentMode);
-  if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())); window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js?v=29").catch(() => {}); }); }
+  if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())); window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js?v=30").catch(() => {}); }); }
 }
 
 async function boot() {
@@ -428,3 +428,106 @@ document.addEventListener("click", (e) => {
   if (!t) return;
   if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
 });
+
+// ===== Menu ☰ (drawer) =====
+(function zeusDrawer() {
+  const btn = document.getElementById("btn-menu");
+  const drawer = document.getElementById("menu-drawer");
+  const close = document.getElementById("menu-close");
+  if (!btn || !drawer) return;
+
+  function open() { drawer.classList.remove("hidden"); }
+  function shut() { drawer.classList.add("hidden"); }
+
+  btn.addEventListener("click", open);
+  if (close) close.addEventListener("click", shut);
+  drawer.addEventListener("click", (e) => { if (e.target === drawer) shut(); });
+
+  const menuNew = document.getElementById("menu-new-chat");
+  if (menuNew) menuNew.addEventListener("click", () => {
+    shut();
+    panes[currentMode].html = "";
+    panes[currentMode].history = [];
+    history.length = 0;
+    initModePane(currentMode);
+    showToast("Nouvelle conversation");
+  });
+
+  const menuRep = document.getElementById("menu-reports");
+  if (menuRep) menuRep.addEventListener("click", () => { shut(); openReports(); });
+
+  const btnLogout = document.getElementById("btn-logout");
+  if (btnLogout) btnLogout.addEventListener("click", () => {
+    clearCode();
+    location.reload();
+  });
+})();
+
+// ===== Rapports (modale) =====
+(function zeusReports() {
+  const overlay = document.getElementById("reports-overlay");
+  const list = document.getElementById("reports-list");
+  const detail = document.getElementById("report-detail");
+  const close = document.getElementById("reports-close");
+  if (!overlay || !list) return;
+
+  async function openReports() {
+    overlay.classList.remove("hidden");
+    list.innerHTML = "<p style='color:#a1a1aa'>Chargement...</p>";
+    detail.innerHTML = "";
+    try {
+      const res = await fetch("/api/reports", { headers: authHeaders() });
+      if (res.status === 401) { overlay.classList.add("hidden"); clearCode(); showLogin("Session expirée."); return; }
+      const data = await res.json();
+      const reports = data.reports || [];
+      if (!reports.length) {
+        list.innerHTML = "<p style='color:#a1a1aa'>Aucun rapport pour l’instant.</p>";
+        return;
+      }
+      list.innerHTML = reports.map((r) => {
+        let badge;
+        if (r.verification === "verified") badge = '<span class="badge-ok">✅ Vérifié</span>';
+        else if (r.verification === "incoherent") badge = '<span class="badge-bad">❌ Incohérent</span>';
+        else badge = '<span class="badge-warn">⚠️ À vérifier</span>';
+        return '<div class="report-card ' + r.mode + '" data-id="' + r.id + '">'
+          + '<div class="report-title">' + r.title + '</div>'
+          + '<div class="report-meta">' + r.mode + ' · ' + r.created_at + ' · ' + r.findings_count + ' constat(s)</div>'
+          + badge + '</div>';
+      }).join("");
+      list.querySelectorAll(".report-card").forEach((card) => {
+        card.addEventListener("click", () => showReport(card.dataset.id));
+      });
+    } catch (e) {
+      list.innerHTML = "<p style='color:#f87171'>Erreur chargement rapports.</p>";
+    }
+  }
+
+  async function showReport(id) {
+    detail.innerHTML = "<p style='color:#a1a1aa'>Chargement du rapport...</p>";
+    try {
+      const res = await fetch("/api/reports/" + id, { headers: authHeaders() });
+      const r = await res.json();
+      if (!res.ok) throw new Error(r.detail || "Erreur");
+      const checks = (r.verification && r.verification.checks || [])
+        .map((c) => (c.ok ? "✅" : "⚠️") + " " + c.name + " — " + c.detail).join("<br>");
+      const findings = (r.findings || []).map((f) =>
+        '<div class="report-finding"><strong>[' + f.severity + '] ' + f.title + '</strong><br>'
+        + (f.detail || "") + '<br><em style="color:#a1a1aa">Conseil : ' + (f.recommendation || "") + '</em></div>'
+      ).join("");
+      const raw = r.raw_logs ? '<details style="margin-top:8px"><summary>Sortie brute</summary><pre style="white-space:pre-wrap;font-size:0.75rem">' + r.raw_logs.slice(0, 2000) + '</pre></details>' : "";
+      detail.innerHTML = '<h3 style="margin:0 0 6px">' + r.title + '</h3>'
+        + '<div class="report-meta">Mode : ' + r.mode + ' · Cible : ' + (r.target || "non spécifiée") + '</div>'
+        + '<p>' + (r.summary || "") + '</p>'
+        + '<div><strong>Vérification :</strong><br>' + (checks || "Aucune") + '</div>'
+        + '<div style="margin-top:10px"><strong>Constats :</strong>' + (findings || "<p>Aucun</p>") + '</div>'
+        + raw;
+    } catch (e) {
+      detail.innerHTML = "<p style='color:#f87171'>Erreur : " + e.message + "</p>";
+    }
+  }
+
+  if (close) close.addEventListener("click", () => overlay.classList.add("hidden"));
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.add("hidden"); });
+
+  window.openReports = openReports;
+})();

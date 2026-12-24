@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json?v=29">
+  <link rel="manifest" href="/manifest.json?v=30">
   <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/styles.css?v=29">
+  <link rel="stylesheet" href="/styles.css?v=30">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body data-mode="discussion">
   <div class="ambient-glow"></div>
 
   <div id="login-overlay">
-    <div class="login-box glass-panel">
+    <div class="login-box">
       <img src="/logo.svg" class="login-logo" alt="ZEUS">
       <h2>ZEUS</h2>
       <p>Entre ton code d'accès. Il sera lié à cet appareil.</p>
@@ -25,31 +25,84 @@
     </div>
   </div>
 
-  <header class="topbar glass-header">
-    <div class="brand-wrap">
-      <img src="/logo.svg" class="brand-logo" alt="ZEUS">
-      <span class="brand-text">ZEUS</span>
-      <span id="stat-dot" class="stat-dot" title="Connexion"></span>
+  <header class="topbar">
+    <div class="top-left">
+      <button id="btn-menu" class="icon-btn" title="Menu">☰</button>
+      <div class="brand-wrap">
+        <img src="/logo.svg" class="brand-logo" alt="ZEUS">
+        <span class="brand-text">ZEUS</span>
+        <span id="stat-dot" class="stat-dot" title="Connexion"></span>
+      </div>
     </div>
-    <div class="top-actions">
-      <button id="btn-settings" class="icon-btn" title="Paramètres">⚙️</button>
-      <button id="btn-reports" class="icon-btn" title="Rapports">📋</button>
-      <button id="new-chat" class="icon-btn" title="Nouveau">✚</button>
-    </div>
+    <button id="new-chat" class="icon-btn" title="Nouveau">✚</button>
   </header>
+
+  <div id="menu-drawer" class="drawer hidden">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <img src="/logo.svg" class="drawer-logo" alt="ZEUS">
+        <div class="drawer-title">ZEUS STUDIO</div>
+        <button id="menu-close" class="drawer-close" type="button">✕</button>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-item" id="menu-new-chat">✚ &nbsp; Nouvelle conversation</div>
+        <div class="drawer-item" id="menu-reports">📋 &nbsp; Rapports &amp; Tâches</div>
+        <div class="drawer-item" id="btn-install">📲 &nbsp; Installer l'application</div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">Thème</div>
+        <div class="theme-grid">
+          <button id="set-theme-dark" class="theme-swatch" type="button">Sombre</button>
+          <button id="set-theme-night" class="theme-swatch" type="button">Bleu nuit</button>
+          <button id="set-theme-amber" class="theme-swatch" type="button">Ambre</button>
+          <button id="set-theme-rose" class="theme-swatch" type="button">Rose</button>
+          <button id="set-theme-forest" class="theme-swatch" type="button">Forêt</button>
+          <button id="set-theme-auto" class="theme-swatch" type="button">Auto</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">Lecture vocale automatique</div>
+        <button id="set-tts-auto" class="toggle" type="button">—</button>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">Voix</div>
+        <div class="segmented">
+          <button id="set-voice-m" type="button">♂ Masculine</button>
+          <button id="set-voice-f" type="button">♀ Féminine</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">Vitesse de lecture</div>
+        <div class="segmented">
+          <button id="set-speed-slow" type="button">Lent</button>
+          <button id="set-speed-normal" type="button">Normal</button>
+          <button id="set-speed-fast" type="button">Rapide</button>
+        </div>
+      </div>
+
+      <div class="drawer-section drawer-footer">
+        <button id="btn-logout" class="drawer-item danger" type="button">🚪 &nbsp; Déconnexion</button>
+      </div>
+    </div>
+  </div>
 
   <div id="mode-toast" class="mode-toast"></div>
   <main id="chat" class="chat"></main>
   <button id="scroll-bottom" class="scroll-bottom hidden" type="button">↓</button>
 
-  <nav id="mode-bar" class="mode-bar glass-bar">
+  <nav id="mode-bar" class="mode-bar">
     <button type="button" class="mode-btn active" data-mode="discussion">Discussion</button>
     <button type="button" class="mode-btn" data-mode="video">Vidéo</button>
     <button type="button" class="mode-btn" data-mode="securite">Sécurité</button>
     <button type="button" class="mode-btn" data-mode="labo">Laboratoire</button>
   </nav>
 
-  <form id="composer" class="composer glass-composer">
+  <form id="composer" class="composer">
     <div class="composer-inner">
       <textarea id="prompt" rows="1" placeholder="Message ZEUS..."></textarea>
       <button type="button" id="btn-photo" class="composer-icon" aria-label="Photo">📷</button>
@@ -58,34 +111,18 @@
     </div>
   </form>
 
-  <div id="settings-modal" class="settings-modal hidden glass-panel">
-    <div class="settings-panel">
-      <div class="settings-header"><span>⚙️ Paramètres</span><button id="settings-close" type="button">✕</button></div>
-      <div class="settings-body">
-        <div class="settings-row"><label>Installer l’application</label><button id="btn-install" class="toggle" type="button">📲 Installer</button></div>
-        <div class="settings-row"><label>Lecture vocale automatique</label><button id="set-tts-auto" class="toggle" type="button">—</button></div>
-        <div class="settings-row"><label>Voix</label>
-          <div class="segmented"><button id="set-voice-m" type="button">♂ Masculine</button><button id="set-voice-f" type="button">♀ Féminine</button></div>
-        </div>
-        <div class="settings-row"><label>Vitesse</label>
-          <div class="segmented"><button id="set-speed-slow" type="button">Lent</button><button id="set-speed-normal" type="button">Normal</button><button id="set-speed-fast" type="button">Rapide</button></div>
-        </div>
-        <div class="settings-row"><label>Thème</label>
-          <div class="segmented">
-            <button id="set-theme-dark" type="button">Sombre</button>
-            <button id="set-theme-night" type="button">Bleu nuit</button>
-            <button id="set-theme-amber" type="button">Ambre</button>
-            <button id="set-theme-rose" type="button">Rose</button>
-            <button id="set-theme-forest" type="button">Forêt</button>
-            <button id="set-theme-auto" type="button">Auto</button>
-          </div>
-        </div>
-        <div class="settings-hint">Ces choix sont conservés et ne changent pas d’une conversation à l’autre.</div>
+  <div id="reports-overlay" class="reports-overlay hidden">
+    <div class="reports-panel">
+      <div class="reports-header">
+        <span>📋 Rapports &amp; Tâches</span>
+        <button id="reports-close" type="button">✕</button>
       </div>
+      <div id="reports-list" class="reports-list"></div>
+      <div id="report-detail" class="report-detail"></div>
     </div>
   </div>
 
-  <script src="/splash.js?v=29"></script>
-  <script src="/app.js?v=29"></script>
+  <script src="/splash.js?v=30"></script>
+  <script src="/app.js?v=30"></script>
 </body>
 </html>

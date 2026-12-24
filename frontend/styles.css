@@ -157,3 +157,85 @@ body[data-mode="labo"] .mode-btn[data-mode="labo"].active { background: #ef4444;
 .user-photo { display: block; max-width: 220px; max-height: 220px; border-radius: 10px; margin-bottom: 8px; object-fit: cover; }
 #btn-mic.mic-active { background: #ef4444 !important; animation: micPulse 1s ease-in-out infinite; }
 @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } }
+
+/* ===== Header simplifié avec menu gauche ===== */
+.top-left { display: flex; align-items: center; gap: 8px; }
+
+/* ===== Drawer (menu ☰) ===== */
+.drawer { position: fixed; inset: 0; z-index: 1800; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; }
+.drawer.hidden { display: none; }
+.drawer-panel {
+  width: 86%; max-width: 340px; height: 100%;
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 18px 16px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+  animation: slideIn 0.25s ease;
+}
+@keyframes slideIn { from { transform: translateX(-30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.drawer-header { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.drawer-logo { width: 32px; height: 32px; filter: drop-shadow(0 0 10px var(--glow)); }
+.drawer-title { font-weight: 800; letter-spacing: 0.6px; flex: 1; }
+.drawer-close { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 999px; width: 30px; height: 30px; cursor: pointer; }
+.drawer-section { display: flex; flex-direction: column; gap: 8px; }
+.drawer-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.drawer-item { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 11px 14px; font-size: 0.92rem; cursor: pointer; transition: transform 0.15s, background 0.2s; }
+.drawer-item:active { transform: scale(0.97); background: rgba(255,255,255,0.1); }
+.drawer-item.danger { color: #f87171; border-color: rgba(248,113,113,0.3); }
+.drawer-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* Grille de thèmes */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.theme-swatch { background: var(--bg-soft); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 10px 8px; font-size: 0.8rem; cursor: pointer; transition: transform 0.15s, border-color 0.2s; }
+.theme-swatch:active { transform: scale(0.95); }
+.theme-swatch.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 12px var(--glow); }
+
+/* ===== Modal Rapports ===== */
+.reports-overlay { position: fixed; inset: 0; z-index: 1700; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.reports-overlay.hidden { display: none; }
+.reports-panel { width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
+.reports-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 12px; }
+.reports-header button { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.report-card { background: var(--bg-soft); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; }
+.report-card.securite { border-left-color: #3b82f6; }
+.report-card.labo { border-left-color: #ef4444; }
+.report-card.video { border-left-color: #22c55e; }
+.report-title { font-weight: 700; font-size: 0.92rem; }
+.report-meta { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.badge-ok { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(34,197,94,0.15); color: #4ade80; font-size: 0.72rem; font-weight: 700; }
+.badge-warn { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(251,191,36,0.15); color: #fbbf24; font-size: 0.72rem; font-weight: 700; }
+.badge-bad { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(239,68,68,0.15); color: #f87171; font-size: 0.72rem; font-weight: 700; }
+.report-detail { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 0.9rem; line-height: 1.5; }
+.report-finding { margin-bottom: 8px; padding: 8px; border-radius: 8px; background: #1a1a1a; }
+
+/* ===== Thèmes manquants ===== */
+body[data-theme="night"] {
+  --bg: #050a15; --bg-soft: #0c1526; --surface: #0a1424;
+  --user-bubble: #1e3a5f; --text: #e6f0ff; --muted: #7e93b8;
+  --border: #1a2942; --glow: rgba(56, 189, 248, 0.25);
+}
+body[data-theme="night"] .ambient-glow { background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(56,189,248,0.3), transparent 70%); }
+body[data-theme="night"] .topbar { background: rgba(5,10,21,0.65); }
+
+body[data-theme="amber"] {
+  --bg: #120d07; --bg-soft: #1e160c; --surface: #1a1208;
+  --user-bubble: #4a3418; --text: #f5ecd9; --muted: #b09a78;
+  --border: #342414; --glow: rgba(245, 158, 11, 0.25);
+}
+body[data-theme="amber"] .ambient-glow { background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(245,158,11,0.3), transparent 70%); }
+body[data-theme="amber"] .topbar { background: rgba(18,13,7,0.65); }
+
+body[data-theme="rose"] {
+  --bg: #0f0512; --bg-soft: #1e0a24; --surface: #1a0820;
+  --user-bubble: #5e1d5e; --text: #fbe9fb; --muted: #b584b5;
+  --border: #3a1a44; --glow: rgba(236, 72, 153, 0.28);
+}
+body[data-theme="rose"] .ambient-glow { background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(236,72,153,0.35), transparent 70%); }
+body[data-theme="rose"] .topbar { background: rgba(15,5,18,0.65); }
+
+body[data-theme="forest"] {
+  --bg: #051309; --bg-soft: #0c2314; --surface: #08180e;
+  --user-bubble: #1e5132; --text: #e2f5e7; --muted: #78a888;
+  --border: #1a3c26; --glow: rgba(34, 197, 94, 0.25);
+}
+body[data-theme="forest"] .ambient-glow { background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,197,94,0.3), transparent 70%); }
+body[data-theme="forest"] .topbar { background: rgba(5,19,9,0.65); }
