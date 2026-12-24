@@ -148,3 +148,12 @@ body[data-mode="labo"] .mode-btn[data-mode="labo"].active { background: #ef4444;
 .tts-indicator.visible { display: inline-flex; }
 .tts-indicator .dot { width: 6px; height: 6px; background: #38bdf8; border-radius: 50%; animation: ttsPulse 1s ease-in-out infinite; }
 @keyframes ttsPulse { 0%,100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(1.4); } }
+
+/* Styles manquants restaurés */
+.photo-preview { position: fixed; bottom: 110px; left: 12px; right: 12px; z-index: 5; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 8px; display: flex; align-items: center; gap: 10px; }
+.photo-preview.hidden { display: none; }
+.photo-preview img { height: 70px; width: 70px; object-fit: cover; border-radius: 10px; }
+.photo-preview button { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 999px; width: 30px; height: 30px; cursor: pointer; font-size: 0.9rem; }
+.user-photo { display: block; max-width: 220px; max-height: 220px; border-radius: 10px; margin-bottom: 8px; object-fit: cover; }
+#btn-mic.mic-active { background: #ef4444 !important; animation: micPulse 1s ease-in-out infinite; }
+@keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } }
