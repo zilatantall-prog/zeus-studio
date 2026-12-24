@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json?v=30">
+  <link rel="manifest" href="/manifest.json?v=31">
   <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/styles.css?v=30">
+  <link rel="stylesheet" href="/styles.css?v=31">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body data-mode="discussion">
@@ -122,7 +122,18 @@
     </div>
   </div>
 
-  <script src="/splash.js?v=30"></script>
-  <script src="/app.js?v=30"></script>
+  <div id="splash" class="splash hidden">
+    <div class="splash-bg"></div>
+    <div class="splash-flash"></div>
+    <div class="splash-content">
+      <div class="splash-symbol">⚠</div>
+      <div class="splash-title">AVERTISSEMENT</div>
+      <div id="splash-text" class="splash-text"></div>
+      <div class="splash-hint">Touchez pour continuer</div>
+    </div>
+  </div>
+
+  <script src="/splash.js?v=31"></script>
+  <script src="/app.js?v=31"></script>
 </body>
 </html>

@@ -239,3 +239,20 @@ body[data-theme="forest"] {
 }
 body[data-theme="forest"] .ambient-glow { background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,197,94,0.3), transparent 70%); }
 body[data-theme="forest"] .topbar { background: rgba(5,19,9,0.65); }
+
+/* ===== Splash "qui fait peur" ===== */
+.splash { position: fixed; inset: 0; z-index: 9999; background: #0a0000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.splash.hidden { display: none; }
+.splash.fade-out { opacity: 0; transition: opacity 0.6s ease; }
+.splash-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 50%, rgba(180,0,0,0.4), #0a0000 70%); animation: heartbeat 1.4s ease-in-out infinite; }
+@keyframes heartbeat { 0%,100% { opacity: 0.55; } 12% { opacity: 1; } 24% { opacity: 0.65; } 38% { opacity: 0.95; } 52% { opacity: 0.55; } }
+.splash-flash { position: absolute; inset: 0; background: #ff0000; opacity: 0; pointer-events: none; animation: flashIn 0.7s ease-out 0.1s; }
+@keyframes flashIn { 0% { opacity: 0; } 10% { opacity: 0.85; } 100% { opacity: 0; } }
+.splash-content { position: relative; z-index: 2; text-align: center; padding: 24px; max-width: 92vw; }
+.splash-symbol { font-size: 4.2rem; color: #ff2020; text-shadow: 0 0 30px #ff0000, 0 0 70px #ff0000; animation: symbolPulse 1.2s ease-in-out infinite; line-height: 1; }
+@keyframes symbolPulse { 0%,100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.1); opacity: 1; } }
+.splash-title { font-size: 1.4rem; font-weight: 900; letter-spacing: 4px; color: #ff2020; text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000; margin: 12px 0 22px; animation: titleGlow 2s ease-in-out infinite; }
+@keyframes titleGlow { 0%,100% { text-shadow: 0 0 18px #ff0000, 0 0 36px #ff0000; } 50% { text-shadow: 0 0 40px #ff0000, 0 0 80px #ff0000; } }
+.splash-text { white-space: pre-wrap; font-family: ui-monospace, "Courier New", monospace; font-size: 1rem; line-height: 1.8; color: #f0e0e0; min-height: 220px; letter-spacing: 0.4px; text-shadow: 0 0 8px rgba(255,50,50,0.3); }
+.splash-hint { margin-top: 24px; font-size: 0.78rem; color: #7a5a5a; letter-spacing: 1px; animation: hintPulse 2s ease-in-out infinite; }
+@keyframes hintPulse { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
