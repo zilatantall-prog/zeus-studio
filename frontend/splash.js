@@ -29,65 +29,12 @@
     "Interdit aux enfants. " +
     "En continuant, vous confirmez être majeur et utiliser ZEUS sous votre entière responsabilité.";
 
-  // --- Voix grave et lente ---
-  function speak() {
-    if (!("speechSynthesis" in window)) return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(VOICE_TEXT);
-      u.lang = "fr-FR";
-      u.rate = 0.72;
-      u.pitch = 0.35;
-      u.volume = 1;
-      const voices = speechSynthesis.getVoices();
-      const fr = voices.find(v => /^fr/i.test(v.lang) && /thomas|rémy|remy|henri|male|homme/i.test(v.name))
-              || voices.find(v => /^fr/i.test(v.lang));
-      if (fr) u.voice = fr;
-      speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-  function startVoice() {
-    if (!("speechSynthesis" in window)) return;
-    if (speechSynthesis.getVoices().length === 0) {
-      speechSynthesis.onvoiceschanged = () => {
-        speechSynthesis.onvoiceschanged = null;
-        setTimeout(speak, 300);
-      };
-    } else {
-      setTimeout(speak, 900);
-    }
-  }
-
-  // --- Machine à écrire ligne par ligne avec pauses ---
-  let li = 0;
-  let ci = 0;
-  let out = "";
-  let finished = false;
-
-  function type() {
-    if (li >= LINES.length) {
-      finished = true;
-      // Pause finale avant fermeture auto
-      setTimeout(dismiss, 5000);
-      return;
-    }
-    const line = LINES[li];
-    if (ci < line.length) {
-      out += line[ci];
-      ci++;
-      textEl.textContent = out;
-      setTimeout(type, 32);
-    } else {
-      out += "\n";
-      textEl.textContent = out;
-      li++;
-      ci = 0;
-      setTimeout(type, 520); // pause entre les lignes pour laisser lire
-    }
-  }
-
-  // --- Fermer ---
+  let typingDone = false;
+  let voiceDone = false;
   let dismissed = false;
+  let startedAt = Date.now();
+  const MAX_DURATION = 40000; // fallback si la voix ne démarre jamais
+
   function dismiss() {
     if (dismissed) return;
     dismissed = true;
@@ -99,10 +46,80 @@
     }, 700);
   }
 
-  // Démarre
+  // Ferme quand TOUT est fini : texte + voix + pause de 4 s
+  function tryClose() {
+    if (dismissed) return;
+    if (typingDone && voiceDone) {
+      setTimeout(dismiss, 4000);
+    } else if (Date.now() - startedAt > MAX_DURATION) {
+      dismiss();
+    } else {
+      setTimeout(tryClose, 500);
+    }
+  }
+
+  // --- Voix grave et lente ---
+  function speak() {
+    if (!("speechSynthesis" in window)) { voiceDone = true; return; }
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(VOICE_TEXT);
+      u.lang = "fr-FR";
+      u.rate = 0.72;
+      u.pitch = 0.35;
+      u.volume = 1;
+      const voices = speechSynthesis.getVoices();
+      const fr = voices.find(v => /^fr/i.test(v.lang) && /thomas|rémy|remy|henri|male|homme/i.test(v.name))
+              || voices.find(v => /^fr/i.test(v.lang));
+      if (fr) u.voice = fr;
+      u.onend = () => { voiceDone = true; };
+      u.onerror = () => { voiceDone = true; };
+      speechSynthesis.speak(u);
+    } catch (e) { voiceDone = true; }
+  }
+  function startVoice() {
+    if (!("speechSynthesis" in window)) { voiceDone = true; return; }
+    if (speechSynthesis.getVoices().length === 0) {
+      speechSynthesis.onvoiceschanged = () => {
+        speechSynthesis.onvoiceschanged = null;
+        setTimeout(speak, 400);
+      };
+      // Si aucun voice jamais, fallback après 3s
+      setTimeout(() => { if (!voiceDone) { voiceDone = true; } }, 3000);
+    } else {
+      setTimeout(speak, 900);
+    }
+  }
+
+  // --- Machine à écrire LENTE ---
+  let li = 0;
+  let ci = 0;
+  let out = "";
+
+  function type() {
+    if (li >= LINES.length) {
+      typingDone = true;
+      tryClose();
+      return;
+    }
+    const line = LINES[li];
+    if (ci < line.length) {
+      out += line[ci];
+      ci++;
+      textEl.textContent = out;
+      setTimeout(type, 60); // 60 ms/caractère = plus lent
+    } else {
+      out += "\n";
+      textEl.textContent = out;
+      li++;
+      ci = 0;
+      setTimeout(type, 700); // 700 ms de pause entre chaque ligne
+    }
+  }
+
   setTimeout(type, 900);
   startVoice();
+  setTimeout(tryClose, 2000);
 
-  // Tap pour passer
   splash.addEventListener("click", dismiss);
 })();

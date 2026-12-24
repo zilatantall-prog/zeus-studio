@@ -215,7 +215,7 @@ function initApp() {
   newChatBtn.addEventListener("click", () => { panes[currentMode].html = ""; panes[currentMode].history = []; history.length = 0; initModePane(currentMode); showToast("Nouvelle conversation"); });
   if (btnSettings && settingsModal) { btnSettings.addEventListener("click", () => { settingsModal.classList.remove("hidden"); }); settingsClose.addEventListener("click", () => settingsModal.classList.add("hidden")); settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.add("hidden"); }); }
   document.body.dataset.mode = currentMode; initModePane(currentMode);
-  if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())); window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js?v=31").catch(() => {}); }); }
+  if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())); window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js?v=32").catch(() => {}); }); }
 }
 
 async function boot() {
