@@ -4,28 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZEUS STUDIO</title>
-  <link rel="manifest" href="/manifest.json?v=25">
-  <meta name="theme-color" content="#0d0d0d">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.json?v=28">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
-  <link rel="stylesheet" href="/styles.css?v=25">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/styles.css?v=28">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body data-mode="discussion">
-  <div id="splash" class="splash hidden">
-    <canvas id="splash-canvas"></canvas>
-    <div class="splash-content">
-      <div id="splash-text" class="splash-text"></div>
-      <div class="splash-hint">Touchez pour continuer</div>
-    </div>
-  </div>
-
-
   <div class="ambient-glow"></div>
 
   <div id="login-overlay">
-    <div class="login-box">
-      <h2>⚡ ZEUS</h2>
+    <div class="login-box glass-panel">
+      <img src="/logo.svg" class="login-logo" alt="ZEUS">
+      <h2>ZEUS</h2>
       <p>Entre ton code d'accès. Il sera lié à cet appareil.</p>
       <input id="login-code" class="login-input" placeholder="ZEUS-XXXX-YYYY" autocomplete="off" autocapitalize="characters" />
       <button id="login-btn" class="login-btn" type="button">Entrer</button>
@@ -33,48 +25,40 @@
     </div>
   </div>
 
-  <header class="topbar">
+  <header class="topbar glass-header">
     <div class="brand-wrap">
-      <span class="brand">⚡ ZEUS</span>
-      <span id="mode-badge" class="mode-badge">Discussion</span>
+      <img src="/logo.svg" class="brand-logo" alt="ZEUS">
+      <span class="brand-text">ZEUS</span>
+      <span id="stat-dot" class="stat-dot" title="Connexion"></span>
     </div>
-    <div class="top-actions"><button id="btn-reports" class="new-chat" type="button">Rapports</button><div class="top-actions"><button id="btn-settings" class="new-chat" type="button" title="Paramètres">⚙️</button><button id="new-chat" class="new-chat" type="button">Nouveau</button></div></div>
+    <div class="top-actions">
+      <button id="btn-settings" class="icon-btn" title="Paramètres">⚙️</button>
+      <button id="btn-reports" class="icon-btn" title="Rapports">📋</button>
+      <button id="new-chat" class="icon-btn" title="Nouveau">✚</button>
+    </div>
   </header>
 
   <div id="mode-toast" class="mode-toast"></div>
   <main id="chat" class="chat"></main>
-  <button id="scroll-bottom" class="scroll-bottom hidden" type="button" title="Revenir en bas">↓</button>
+  <button id="scroll-bottom" class="scroll-bottom hidden" type="button">↓</button>
 
-  <nav id="mode-bar" class="mode-bar">
+  <nav id="mode-bar" class="mode-bar glass-bar">
     <button type="button" class="mode-btn active" data-mode="discussion">Discussion</button>
     <button type="button" class="mode-btn" data-mode="video">Vidéo</button>
     <button type="button" class="mode-btn" data-mode="securite">Sécurité</button>
     <button type="button" class="mode-btn" data-mode="labo">Laboratoire</button>
   </nav>
 
-  <input type="file" id="photo-input" accept="image/*" style="display:none">
-  <div id="photo-preview" class="photo-preview hidden"><img id="photo-preview-img"><button type="button" id="photo-remove">✕</button></div>
-  <form id="composer" class="composer">
+  <form id="composer" class="composer glass-composer">
     <div class="composer-inner">
       <textarea id="prompt" rows="1" placeholder="Message ZEUS..."></textarea>
-      <button type="button" id="btn-photo" class="send-btn" aria-label="Ajouter une photo" style="background:#3b82f6">📷</button>
-      <button type="button" id="btn-mic" class="send-btn" aria-label="Micro" style="background:#10b981">🎤</button>
+      <button type="button" id="btn-photo" class="composer-icon" aria-label="Photo">📷</button>
+      <button type="button" id="btn-mic" class="composer-icon" aria-label="Micro">🎤</button>
       <button type="submit" id="send" class="send-btn" aria-label="Envoyer">↑</button>
     </div>
   </form>
 
-  <div id="reports-overlay" class="reports-overlay hidden">
-    <div class="reports-panel">
-      <div class="reports-header">
-        <span>📋 Rapports & Tâches</span>
-        <button id="reports-close" type="button">✕</button>
-      </div>
-      <div id="reports-list" class="reports-list"></div>
-      <div id="report-detail" class="report-detail"></div>
-    </div>
-  </div>
-
-  <div id="settings-modal" class="settings-modal hidden">
+  <div id="settings-modal" class="settings-modal hidden glass-panel">
     <div class="settings-panel">
       <div class="settings-header"><span>⚙️ Paramètres</span><button id="settings-close" type="button">✕</button></div>
       <div class="settings-body">
@@ -83,14 +67,25 @@
         <div class="settings-row"><label>Voix</label>
           <div class="segmented"><button id="set-voice-m" type="button">♂ Masculine</button><button id="set-voice-f" type="button">♀ Féminine</button></div>
         </div>
-        <div class="settings-row"><label>Vitesse de lecture</label>
+        <div class="settings-row"><label>Vitesse</label>
           <div class="segmented"><button id="set-speed-slow" type="button">Lent</button><button id="set-speed-normal" type="button">Normal</button><button id="set-speed-fast" type="button">Rapide</button></div>
+        </div>
+        <div class="settings-row"><label>Thème</label>
+          <div class="segmented">
+            <button id="set-theme-dark" type="button">Sombre</button>
+            <button id="set-theme-night" type="button">Bleu nuit</button>
+            <button id="set-theme-amber" type="button">Ambre</button>
+            <button id="set-theme-rose" type="button">Rose</button>
+            <button id="set-theme-forest" type="button">Forêt</button>
+            <button id="set-theme-auto" type="button">Auto</button>
+          </div>
         </div>
         <div class="settings-hint">Ces choix sont conservés et ne changent pas d’une conversation à l’autre.</div>
       </div>
     </div>
   </div>
-  <script src="/splash.js?v=25"></script>
-  <script src="/app.js?v=25"></script>
+
+  <script src="/splash.js?v=28"></script>
+  <script src="/app.js?v=28"></script>
 </body>
 </html>
