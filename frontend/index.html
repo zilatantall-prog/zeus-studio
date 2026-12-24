@@ -7,6 +7,7 @@
   <link rel="manifest" href="/manifest.json?v=25">
   <meta name="theme-color" content="#0d0d0d">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/styles.css?v=25">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
@@ -42,6 +43,7 @@
 
   <div id="mode-toast" class="mode-toast"></div>
   <main id="chat" class="chat"></main>
+  <button id="scroll-bottom" class="scroll-bottom hidden" type="button" title="Revenir en bas">↓</button>
 
   <nav id="mode-bar" class="mode-bar">
     <button type="button" class="mode-btn active" data-mode="discussion">Discussion</button>
@@ -76,6 +78,7 @@
     <div class="settings-panel">
       <div class="settings-header"><span>⚙️ Paramètres</span><button id="settings-close" type="button">✕</button></div>
       <div class="settings-body">
+        <div class="settings-row"><label>Installer l’application</label><button id="btn-install" class="toggle" type="button">📲 Installer</button></div>
         <div class="settings-row"><label>Lecture vocale automatique</label><button id="set-tts-auto" class="toggle" type="button">—</button></div>
         <div class="settings-row"><label>Voix</label>
           <div class="segmented"><button id="set-voice-m" type="button">♂ Masculine</button><button id="set-voice-f" type="button">♀ Féminine</button></div>

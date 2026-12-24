@@ -360,3 +360,81 @@ body[data-mode="labo"] .composer-inner     { border-color: rgba(239,68,68,0.5); 
 .speak-btn.tts-playing { border-color: #38bdf8; color: #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.4); }
 #send { background: linear-gradient(135deg,#06b6d4 0%,#6366f1 55%,#8b5cf6 100%) !important; border: 1px solid rgba(255,255,255,0.4) !important; box-shadow: 0 0 22px rgba(6,182,212,0.7), 0 4px 14px rgba(99,102,241,0.5) !important; color: #fff !important; font-size: 1.25rem !important; transition: transform 0.18s cubic-bezier(.2,.9,.3,1.2), box-shadow 0.25s ease; }
 #send:active { transform: scale(0.86) rotate(-15deg); }
+
+/* Point de statut connexion */
+.stat-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; display: inline-block; margin-left: 2px; transition: background-color 0.3s ease, box-shadow 0.3s ease; }
+.stat-dot.offline { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+/* Thèmes additionnels */
+body[data-theme="rose"] {
+  --bg: #0f0512;
+  --bg-soft: #1e0a24;
+  --user-bubble: #5e1d5e;
+  --text: #fbe9fb;
+  --muted: #b584b5;
+  --border: #3a1a44;
+  --glow: rgba(236, 72, 153, 0.25);
+}
+body[data-theme="rose"] .ambient-glow { background: radial-gradient(circle at 50% 0%, rgba(236,72,153,0.3), transparent 65%); }
+body[data-theme="rose"] .topbar { background: rgba(15, 5, 18, 0.85); }
+body[data-theme="rose"] .composer-inner { background: #1a0820; }
+
+body[data-theme="forest"] {
+  --bg: #051309;
+  --bg-soft: #0c2314;
+  --user-bubble: #1e5132;
+  --text: #e2f5e7;
+  --muted: #78a888;
+  --border: #1a3c26;
+  --glow: rgba(34, 197, 94, 0.22);
+}
+body[data-theme="forest"] .ambient-glow { background: radial-gradient(circle at 50% 0%, rgba(34,197,94,0.28), transparent 65%); }
+body[data-theme="forest"] .topbar { background: rgba(5, 19, 9, 0.85); }
+body[data-theme="forest"] .composer-inner { background: #08180e; }
+
+/* Animations des bulles */
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.msg { animation: msgIn 0.28s cubic-bezier(.2,.9,.3,1.15); }
+
+/* Typing à 3 points */
+.msg.typing { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-style: normal; }
+.msg.typing .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: typingDot 1.2s infinite ease-in-out; }
+.msg.typing .dot:nth-child(2) { animation-delay: 0.15s; }
+.msg.typing .dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* Bouton flottant scroll-bottom */
+.scroll-bottom {
+  position: fixed; right: 16px; bottom: 140px; z-index: 900;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent); color: #fff; border: none;
+  font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 6px 20px var(--glow);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.scroll-bottom.hidden { opacity: 0; pointer-events: none; transform: translateY(10px); }
+
+/* Bouton Copier sur les réponses ZEUS */
+.speak-btn.copy-btn { color: #cbd5e1; }
+.speak-btn.copy-btn.copied { border-color: #22c55e; color: #22c55e; }
+
+/* Suggestions d'accueil */
+.suggestions { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.suggestion {
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px; padding: 12px 14px; cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+.suggestion:active { transform: scale(0.97); }
+.suggestion .sug-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 4px; }
+.suggestion .sug-text { font-size: 0.92rem; color: var(--text); }
+.suggestion.sug-video { border-left-color: #22c55e; }
+.suggestion.sug-securite { border-left-color: #3b82f6; }
+.suggestion.sug-labo { border-left-color: #ef4444; }

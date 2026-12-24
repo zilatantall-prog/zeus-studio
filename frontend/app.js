@@ -176,6 +176,21 @@ function addZeusMessage(text) {
   chatEl.appendChild(div);
   scrollDown();
   if (window.zeusAttachTts) window.zeusAttachTts(div, text);
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "speak-btn copy-btn";
+  copyBtn.textContent = "📋 Copier";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text || "");
+      copyBtn.textContent = "✅ Copié";
+      copyBtn.classList.add("copied");
+      setTimeout(() => { copyBtn.textContent = "📋 Copier"; copyBtn.classList.remove("copied"); }, 1500);
+    } catch (e) {
+      copyBtn.textContent = "❌ Échec";
+    }
+  });
+  div.appendChild(copyBtn);
 }
 function addTyping() {
   const div = document.createElement("div");
@@ -289,12 +304,53 @@ function showToast(text) {
   toastTimer = setTimeout(() => modeToast.classList.remove("show"), 1600);
 }
 
+const SUGGESTIONS = {
+  discussion: [
+    { text: "Explique-moi la photosynthèse en 3 phrases", label: "Discussion" },
+    { text: "Raconte-moi une anecdote historique surprenante", label: "Discussion" },
+    { text: "Analyse cette image (clique sur 📷 après)", label: "Discussion" }
+  ],
+  video: [
+    { text: "La modernisation de l'armée ivoirienne", label: "Vidéo" },
+    { text: "L'arrivée du Hongdu L-15 Falcon en Côte d'Ivoire", label: "Vidéo" },
+    { text: "L'histoire des pharaons d'Égypte", label: "Vidéo" }
+  ],
+  securite: [
+    { text: "Analyse les en-têtes de sécurité de mon-site.com", label: "Sécurité" },
+    { text: "Comment créer un mot de passe vraiment sûr ?", label: "Sécurité" },
+    { text: "Explique-moi le RGPD en 3 points", label: "Sécurité" }
+  ],
+  labo: [
+    { text: "Je veux scanner les ports de mon propre serveur", label: "Laboratoire" },
+    { text: "Quels outils pour tester mon APK ?", label: "Laboratoire" }
+  ]
+};
+
 function initModePane(mode) {
   chatEl.innerHTML = "";
   const welcome = document.createElement("div");
   welcome.className = "msg zeus";
   welcome.innerHTML = md(MODES[mode].welcome);
   chatEl.appendChild(welcome);
+
+  const sugs = SUGGESTIONS[mode] || [];
+  if (sugs.length) {
+    const box = document.createElement("div");
+    box.className = "suggestions";
+    sugs.forEach((sg) => {
+      const card = document.createElement("div");
+      card.className = `suggestion sug-${mode}`;
+      card.innerHTML = `<div class="sug-label">${sg.label}</div><div class="sug-text">${sg.text}</div>`;
+      card.addEventListener("click", () => {
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+        promptEl.value = sg.text;
+        promptEl.dispatchEvent(new Event("input"));
+        promptEl.focus();
+      });
+      box.appendChild(card);
+    });
+    chatEl.appendChild(box);
+  }
 }
 
 function switchMode(newMode) {
@@ -649,3 +705,93 @@ if (reportsOverlay) reportsOverlay.addEventListener("click", (e) => { if (e.targ
   if (sf) sf.addEventListener("click",()=>{speed="fast";localStorage.setItem(LS_SPEED,"fast");refresh();});
   refresh();
 })();
+
+
+// ---------- Scroll-bottom flottant ----------
+(function zeusScrollBottom() {
+  const btn = document.getElementById("scroll-bottom");
+  if (!btn) return;
+  chatEl.addEventListener("scroll", () => {
+    const atBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 120;
+    btn.classList.toggle("hidden", atBottom);
+  });
+  btn.addEventListener("click", () => {
+    chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: "smooth" });
+  });
+})();
+
+// ---------- Statut en ligne / hors ligne ----------
+(function zeusOnOffline() {
+  const dot = document.getElementById("stat-dot");
+  if (!dot) return;
+  function refresh() {
+    const off = !navigator.onLine;
+    dot.classList.toggle("offline", off);
+    dot.title = off ? "Hors ligne" : "En ligne";
+  }
+  window.addEventListener("online", refresh);
+  window.addEventListener("offline", refresh);
+  refresh();
+})();
+
+// ---------- Thème étendu (rose, forêt, auto) ----------
+(function zeusThemeExt() {
+  const LS = "zeus_theme";
+  const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function resolve(th) {
+    if (th === "auto") {
+      if (mq && !mq.matches) return "dark"; // auto + light -> thème clair simplifié (dark par défaut)
+      return "night";
+    }
+    return th;
+  }
+  function apply(th) {
+    const real = resolve(th);
+    if (!real || real === "dark") document.body.removeAttribute("data-theme");
+    else document.body.setAttribute("data-theme", real);
+    document.querySelectorAll('[id^="set-theme-"]').forEach(b => b.classList.remove("active"));
+    const btn = document.getElementById("set-theme-" + th);
+    if (btn) btn.classList.add("active");
+    // Meta theme-color dynamique
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) {
+      const map = { dark: "#0d0d0d", night: "#050a15", amber: "#120d07", rose: "#0f0512", forest: "#051309", auto: "#050a15" };
+      tc.setAttribute("content", map[th] || "#0d0d0d");
+    }
+  }
+  apply(localStorage.getItem(LS) || "dark");
+  ["dark","night","amber","rose","forest","auto"].forEach(id => {
+    const btn = document.getElementById("set-theme-" + id);
+    if (btn) btn.addEventListener("click", () => { localStorage.setItem(LS, id); apply(id); });
+  });
+  if (mq) mq.addEventListener("change", () => {
+    if ((localStorage.getItem(LS) || "dark") === "auto") apply("auto");
+  });
+})();
+
+// ---------- Install prompt (PWA) ----------
+(function zeusInstallPrompt() {
+  let deferred = null;
+  const btn = document.getElementById("btn-install");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferred = e;
+    if (btn) { btn.style.display = "inline-block"; }
+  });
+  if (btn) {
+    btn.addEventListener("click", async () => {
+      if (!deferred) { btn.textContent = "Déjà installée"; return; }
+      deferred.prompt();
+      const choice = await deferred.userChoice;
+      if (choice.outcome === "accepted") btn.textContent = "✅ Installée";
+      deferred = null;
+    });
+  }
+})();
+
+// ---------- Haptique sur les boutons importants ----------
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
+});
