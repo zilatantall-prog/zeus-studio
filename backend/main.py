@@ -204,16 +204,36 @@ def api_security_audit(req: PromptRequest):
 
 @app.post("/api/labo/task")
 def api_labo_task(req: PromptRequest):
+    import os as _os, urllib.request as _ur, json as _json
+    from backend.ai_engine import ask_ai_with_system
+    url = _os.environ.get("ZEUS_LAB_API_URL", "")
+    key = _os.environ.get("ZEUS_LAB_API_KEY", "")
+    if not url or not key:
+        raise HTTPException(status_code=503, detail="Passerelle labo non configuree")
+    LABO_SYSTEM = (
+        "Tu es le mode Laboratoire de ZEUS. Tu disposes d'un terminal Kali Linux sur la machine de l'utilisateur. "
+        "Reponds STRICTEMENT par une seule ligne contenant la commande shell a executer, sans explication, "
+        "sans backticks, sans texte autour. Si la demande n'est pas claire, reponds exactement: NOTHING"
+    )
     try:
-        guide = (
-            "Mode Laboratoire (rouge) côté architecture : utilise tes outils locaux sur l'appareil de test autorisé, "
-            "puis envoie le résultat structuré à /api/labo/submit avec title, target, command, status, output. "
-            "Question de l'utilisateur : " + req.prompt
-        )
-        _, text = ask_ai(guide, req.history)
-        return {"text": text, "note": "Passerelle prête : POST /api/labo/submit depuis Kali/Dolphin."}
+        _, raw = ask_ai_with_system(LABO_SYSTEM, req.prompt)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur labo : {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur IA : {e}")
+    cmd = (raw or "").strip().splitlines()[0].strip()
+    if cmd.startswith("NOTHING") or not cmd:
+        return {"text": "Aucune commande claire a executer."}
+    try:
+        body = _json.dumps({"cmd": cmd}).encode()
+        r = _ur.Request(url.rstrip("/") + "/exec", data=body, method="POST",
+                        headers={"Content-Type": "application/json", "X-Api-Key": key})
+        with _ur.urlopen(r, timeout=180) as resp:
+            out = _json.load(resp)
+    except Exception as e:
+        return {"text": f"Erreur passerelle labo : {e}\n\nCommande tentee : {cmd}"}
+    stdout = out.get("stdout", ""); stderr = out.get("stderr", ""); rc = out.get("returncode", -1)
+    text = "**Commande executee** : `" + cmd + "`\n\n**Code retour** : " + str(rc) + "\n\n**Sortie** :\n```\n" + (stdout or stderr or "(vide)")[:4000] + "\n```"
+    return {"text": text}
+
 
 @app.post("/api/labo/submit")
 def api_labo_submit(req: LaboSubmitRequest):
