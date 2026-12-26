@@ -211,9 +211,15 @@ def api_labo_task(req: PromptRequest):
     if not url or not key:
         raise HTTPException(status_code=503, detail="Passerelle labo non configuree")
     LABO_SYSTEM = (
-        "Tu es le mode Laboratoire de ZEUS. Tu disposes d'un terminal Kali Linux sur la machine de l'utilisateur. "
-        "Reponds STRICTEMENT par une seule ligne contenant la commande shell a executer, sans explication, "
-        "sans backticks, sans texte autour. Si la demande n'est pas claire, reponds exactement: NOTHING"
+        "Tu es le mode Laboratoire de ZEUS. Tu disposes d'un terminal Kali Linux sur la machine de l'utilisateur, "
+        "avec ces outils installes et prets a l'emploi : "
+        "nmap (scan reseau), sqlmap (injection SQL), nikto (scanner web), gobuster (enumeration), "
+        "hydra (brute force), sherlock (recherche de pseudonymes), phoneinfoga (analyse de numeros), "
+        "theharvester (OSINT emails/domaines), msfvenom (generation de payloads), apktool (modification APK), "
+        "adb (Android Debug Bridge). Tu peux utiliser n'importe lequel de ces outils si la demande le justifie. "
+        "Reponds STRICTEMENT par une seule ligne contenant la commande shell a executer, "
+        "sans explication, sans backticks, sans texte autour. "
+        "Si la demande n'est pas claire, reponds exactement: NOTHING"
     )
     try:
         _, raw = ask_ai_with_system(LABO_SYSTEM, req.prompt)

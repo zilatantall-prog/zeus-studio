@@ -3,3 +3,6 @@
 storage/
 
 __pycache__/
+*.bak
+output.mp4
+*.mp4

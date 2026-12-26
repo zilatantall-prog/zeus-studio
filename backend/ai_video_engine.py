@@ -49,7 +49,13 @@ def generate_ai_video(prompt, duration=None, aspect_ratio="9:16", model=None, re
         raise RuntimeError(f"Erreur Magic Hour : {e}")
 
     url = None
-    if isinstance(result, dict):
+    dl_obj = getattr(result, "download", None)
+    if dl_obj is not None:
+        if isinstance(dl_obj, dict):
+            url = dl_obj.get("url")
+        else:
+            url = getattr(dl_obj, "url", None)
+    if not url and isinstance(result, dict):
         url = result.get("video_url") or result.get("url")
     else:
         url = getattr(result, "video_url", None) or getattr(result, "url", None)
