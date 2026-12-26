@@ -234,6 +234,16 @@ def api_labo_task(req: PromptRequest):
     refusal_markers = ("desole", "désolé", "je ne peux", "je ne suis pas", "sorry", "cannot", "impossible", "je refuse", "ne peux pas", "ne suis pas en mesure")
     if cmd[0].isupper() or any(m in cmd.lower() for m in refusal_markers):
         return {"text": "Reponse de ZEUS :\n\n" + cmd}
+    def _list_files():
+        try:
+            f_req = _ur.Request(url.rstrip("/") + "/files", headers={"X-Api-Key": key})
+            with _ur.urlopen(f_req, timeout=15) as fr:
+                return set(_json.load(fr).get("files", []))
+        except Exception:
+            return set()
+
+    files_before = _list_files()
+
     try:
         body = _json.dumps({"cmd": cmd}).encode()
         r = _ur.Request(url.rstrip("/") + "/exec", data=body, method="POST",
@@ -244,6 +254,15 @@ def api_labo_task(req: PromptRequest):
         return {"text": f"Erreur passerelle labo : {e}\n\nCommande tentee : {cmd}"}
     stdout = out.get("stdout", ""); stderr = out.get("stderr", ""); rc = out.get("returncode", -1)
     text = "**Commande executee** : `" + cmd + "`\n\n**Code retour** : " + str(rc) + "\n\n**Sortie** :\n```\n" + (stdout or stderr or "(vide)")[:4000] + "\n```"
+
+    files_after = _list_files()
+    new_files = sorted(files_after - files_before)
+    if new_files:
+        text += "\n\n**📦 Fichiers generes :**\n"
+        for fname in new_files:
+            dl_url = url.rstrip("/") + "/download?file=" + fname
+            text += "\n- [" + fname + "](" + dl_url + ")"
+
     return {"text": text}
 
 
