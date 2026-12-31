@@ -177,3 +177,83 @@ def ask_vision(prompt, image_b64, mime="image/jpeg", retries=3):
                 time.sleep(2)
             else:
                 raise SystemExit(f"Erreur SSL vision après {retries} tentatives : {e}")
+
+
+WEB_SYSTEM_ADDON = (
+    "Tu disposes d'un accès à une recherche web. Si des résultats de recherche te sont fournis, "
+    "utilise-les en priorité pour répondre, et cite les sources (titres + URL) dans ta réponse. "
+    "Si les résultats ne contiennent pas la réponse, dis-le clairement et réponds avec tes connaissances "
+    "en précisant que l'information peut être ancienne."
+)
+
+
+def needs_web_search(prompt):
+    p = (prompt or "").lower()
+    triggers = (
+        "aujourd'hui", "maintenant", "actuellement", "cette semaine", "ce mois",
+        "récent", "recent", "dernier", "dernière", "actualité", "actualite",
+        "news", "qui est", "qui a gagné", "combien coûte", "prix de",
+        "quand est", "date de", "cherche", "recherche", "trouve",
+        "en ligne", "sur internet", "source",
+    )
+    if any(t in p for t in triggers):
+        return True
+    if p.strip().endswith("?") and len(p.split()) > 3:
+        return True
+    return False
+
+
+def ask_ai_web(prompt, history=None, is_creator=False, max_results=6):
+    from backend.web_search_engine import web_search, format_results_for_llm
+
+    results = []
+    if needs_web_search(prompt):
+        results = web_search(prompt, max_results=max_results)
+
+    web_context = ""
+    if results:
+        web_context = (
+            "\n\nRésultats de recherche web (utilise-les pour répondre et cite les sources) :\n"
+            + format_results_for_llm(results)
+        )
+
+    system = SYSTEM_PROMPT + WEB_SYSTEM_ADDON
+    if is_creator:
+        system += ("\n\nNote importante : l'utilisateur actuel est Ousmane, ton créateur. "
+                   "Tu peux lui parler avec plus de proximité, le reconnaître comme ton créateur.")
+
+    messages = [{"role": "system", "content": system + web_context}]
+    if history:
+        for item in history[-12:]:
+            role = item.get("role")
+            content = item.get("content")
+            if role in ("user", "assistant") and isinstance(content, str):
+                messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": prompt})
+
+    body = {"models": MODELS, "messages": messages}
+    key = os.environ["OPENROUTER_API_KEY"]
+
+    for attempt in range(1, 4):
+        try:
+            request = urllib.request.Request(
+                "https://openrouter.ai/api/v1/chat/completions",
+                data=json.dumps(body).encode(),
+                headers={
+                    "Authorization": f"Bearer {key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=180, context=_ssl_context()) as r:
+                data = json.load(r)
+            if "choices" not in data:
+                raise SystemExit(f"Réponse inattendue : {data}")
+            return data["model"], data["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"Erreur {e.code} : {e.read().decode()}")
+        except ssl.SSLError as e:
+            if attempt < 3:
+                time.sleep(2)
+            else:
+                raise SystemExit(f"Erreur SSL après 3 tentatives : {e}")

@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from backend.ai_engine import ask_ai, generate_scenario, ask_vision
+from backend.ai_engine import ask_ai, generate_scenario, ask_vision, ask_ai_web
 from backend.auth_engine import (
     generate_codes_batch, is_admin, list_codes,
     reset_device, revoke_code, verify_code_request,
@@ -190,7 +190,7 @@ def api_ask(req: PromptRequest, request: Request):
             qc = run_qc(scenes, profile)
             intro = f"J'ai préparé un scénario de {len(scenes)} scènes pour « {topic} ». Voici les plans sélectionnés :"
             return {"text": intro, "scenes": scenes, "qc": qc}
-        _, text = ask_ai(req.prompt, req.history, is_creator=creator)
+        _, text = ask_ai_web(req.prompt, req.history, is_creator=creator)
         return {"text": text}
     except (SystemExit, Exception) as e:
         raise HTTPException(status_code=500, detail=str(e))

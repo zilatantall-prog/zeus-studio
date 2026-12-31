@@ -5,3 +5,4 @@ pydantic
 edge-tts
 
 pillow
+ddgs
