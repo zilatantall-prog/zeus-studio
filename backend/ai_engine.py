@@ -207,7 +207,9 @@ def ask_ai_web(prompt, history=None, is_creator=False, max_results=6):
     from backend.web_search_engine import web_search, format_results_for_llm
 
     results = []
+    tried_search = False
     if needs_web_search(prompt):
+        tried_search = True
         results = web_search(prompt, max_results=max_results)
 
     web_context = ""
@@ -215,6 +217,14 @@ def ask_ai_web(prompt, history=None, is_creator=False, max_results=6):
         web_context = (
             "\n\nRésultats de recherche web (utilise-les pour répondre et cite les sources) :\n"
             + format_results_for_llm(results)
+        )
+    elif tried_search:
+        web_context = (
+            "\n\nIMPORTANT : une recherche web a été effectuée pour cette question, "
+            "mais elle n'a renvoyé AUCUN résultat. Indique-le clairement à l'utilisateur "
+            "(ex. 'La recherche web n'a retourné aucun résultat pour cette requête : le sujet "
+            "n'est peut-être pas couvert en ligne, ou il s'agit d'une rumeur non confirmée.'). "
+            "N'invente aucune information."
         )
 
     system = SYSTEM_PROMPT + WEB_SYSTEM_ADDON
